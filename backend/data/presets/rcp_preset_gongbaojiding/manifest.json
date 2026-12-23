@@ -1,0 +1,2715 @@
+{
+  "recipeId": "rcp_preset_gongbaojiding",
+  "sourcePrompt": "还原传统川菜宫保鸡丁的七步小荔枝口做法",
+  "status": "completed",
+  "isPreset": true,
+  "createdAt": "2026-12-23T00:00:00Z",
+  "outline": {
+    "title": "宫保鸡丁",
+    "subtitle": "传统川味七步小荔枝口 · 糊辣荔枝香紧汁亮油",
+    "cuisineTag": "经典川菜",
+    "totalTimeLabel": "约 15 分钟",
+    "ingredients": [
+      {
+        "id": "ing_01",
+        "name": "去骨鸡腿肉",
+        "amount": "300g（切 1.5cm 方丁）",
+        "group": "main"
+      },
+      {
+        "id": "ing_02",
+        "name": "去皮红油脆花生",
+        "amount": "60g",
+        "group": "main"
+      },
+      {
+        "id": "ing_03",
+        "name": "二荆条干辣椒节",
+        "amount": "18g（去籽剪段）",
+        "group": "side"
+      },
+      {
+        "id": "ing_04",
+        "name": "汉源红花椒",
+        "amount": "3g",
+        "group": "side"
+      },
+      {
+        "id": "ing_05",
+        "name": "大葱白段",
+        "amount": "45g（切马耳朵段）",
+        "group": "side"
+      },
+      {
+        "id": "ing_06",
+        "name": "老姜片",
+        "amount": "10g",
+        "group": "side"
+      },
+      {
+        "id": "ing_07",
+        "name": "独蒜片",
+        "amount": "12g",
+        "group": "side"
+      },
+      {
+        "id": "ing_08",
+        "name": "保宁陈醋",
+        "amount": "20ml",
+        "group": "sauce"
+      },
+      {
+        "id": "ing_09",
+        "name": "白砂糖",
+        "amount": "18g",
+        "group": "sauce"
+      },
+      {
+        "id": "ing_10",
+        "name": "生抽酱油",
+        "amount": "15ml",
+        "group": "sauce"
+      },
+      {
+        "id": "ing_11",
+        "name": "老抽酱油",
+        "amount": "3ml",
+        "group": "sauce"
+      },
+      {
+        "id": "ing_12",
+        "name": "绍兴料酒",
+        "amount": "10ml（腌肉用）",
+        "group": "sauce"
+      },
+      {
+        "id": "ing_13",
+        "name": "细盐与白胡椒粉",
+        "amount": "2g",
+        "group": "sauce"
+      },
+      {
+        "id": "ing_14",
+        "name": "湿水淀粉",
+        "amount": "18ml（分腌肉与碗芡）",
+        "group": "sauce"
+      },
+      {
+        "id": "ing_15",
+        "name": "熟菜籽油 / 红油",
+        "amount": "35ml",
+        "group": "sauce"
+      }
+    ],
+    "steps": [
+      {
+        "stepIndex": 1,
+        "actionBadge": "腌",
+        "title": "鸡丁码味上浆",
+        "summary": "鸡腿肉拍松切丁，依次加入细盐、料酒、少许酱油抓至起黏，再裹匀薄水淀粉与封油。",
+        "keyPoints": [
+          "鸡腿肉带少许鸡皮更润口，切 1.5 厘米均匀方丁",
+          "先抓入盐水与料酒吃透底味，最后淋少许熟油防粘锅"
+        ],
+        "chefTip": "上浆不宜过厚，碗底不见多余水淀粉，滑炒时才能清爽不糊锅。",
+        "heatLevel": "none",
+        "durationLabel": "约 5 分钟",
+        "interactionIntent": "点击水淀粉小碟倒入鸡丁瓷碗抓匀锁水"
+      },
+      {
+        "stepIndex": 2,
+        "actionBadge": "调",
+        "title": "调制小荔枝口碗芡",
+        "summary": "空碗中调入保宁醋、白糖、生抽、老抽与水淀粉搅匀，预先兑成酸甜微咸的宫保碗芡。",
+        "keyPoints": [
+          "正宗小荔枝口讲究“醋略多于糖”，入口先酸甜后回糊辣",
+          "水淀粉沉底，下锅前务必再次搅动均匀"
+        ],
+        "chefTip": "猛火急炒只有十几秒，提前兑好一碗汁是川菜馆一气呵成的秘诀。",
+        "heatLevel": "none",
+        "durationLabel": "约 2 分钟",
+        "interactionIntent": "点击陈醋白糖料勺汇入芡汁碗搅匀"
+      },
+      {
+        "stepIndex": 3,
+        "actionBadge": "煸",
+        "title": "温油煸出糊辣底香",
+        "summary": "铁锅炙透滑油后留底油转中火，下干辣椒节与红花椒慢推，煸至辣椒呈棕红枣色。",
+        "keyPoints": [
+          "四成油温下锅，油太热会让干辣椒瞬间发黑发苦",
+          "闻到浓郁焦香与麻香交织时立刻准备下肉"
+        ],
+        "chefTip": "辣椒刚变深棕枣红即达“糊辣”临界点，多停三秒就会发苦。",
+        "heatLevel": "medium",
+        "durationLabel": "约 25 秒",
+        "interactionIntent": "点击干辣椒与花椒碟下锅煸出枣红糊辣香"
+      },
+      {
+        "stepIndex": 4,
+        "actionBadge": "炒",
+        "title": "猛火下鸡丁滑散断生",
+        "summary": "立刻转猛火，倒入浆好的鸡丁快速用锅铲推散，借高温锁住肉汁并染上红亮底油。",
+        "keyPoints": [
+          "鸡丁入锅先静置两秒定型，再顺锅边快速滑散防脱浆",
+          "炒至表面泛白微带琥珀油亮色，约八成熟即可"
+        ],
+        "chefTip": "火候一定要猛！火力不足鸡丁会出水变柴，失去滑嫩弹性。",
+        "heatLevel": "high",
+        "durationLabel": "约 35 秒",
+        "interactionIntent": "点击码味鸡丁碗滑入猛火红油锅快速翻炒"
+      },
+      {
+        "stepIndex": 5,
+        "actionBadge": "爆",
+        "title": "下姜蒜大葱段合炒增香",
+        "summary": "趁锅气最盛投入姜片、蒜片与大葱白段，与鸡丁、辣椒猛火翻炒数铲激出辛香。",
+        "keyPoints": [
+          "大葱只取脆嫩葱白切段，与鸡丁大小相仿",
+          "葱段刚断生微带焦边、辛香扑鼻时立即准备烹汁"
+        ],
+        "chefTip": "葱白下早了会软烂出水，必须在烹汁前十秒入锅保持脆甜。",
+        "heatLevel": "high",
+        "durationLabel": "约 12 秒",
+        "interactionIntent": "点击葱白姜蒜碟投入热锅猛火爆香"
+      },
+      {
+        "stepIndex": 6,
+        "actionBadge": "收",
+        "title": "烹入宫保碗芡翻匀紧汁",
+        "summary": "将搅匀的宫保碗芡顺锅边淋入，借高温瞬间激起醋香蒸汽，快速翻颠使芡汁紧包食材。",
+        "keyPoints": [
+          "碗芡沿炙热锅壁淋入，醋香瞬间挥发去酸涩留醇厚",
+          "达到川菜“紧汁亮油”标准：只见红亮油汁包住鸡丁，盘底不汪汤"
+        ],
+        "chefTip": "芡汁受热三五秒即糊化明亮，翻拌三四铲立刻收手。",
+        "heatLevel": "high",
+        "durationLabel": "约 10 秒",
+        "interactionIntent": "点击宫保碗芡沿锅边淋入翻炒收亮"
+      },
+      {
+        "stepIndex": 7,
+        "actionBadge": "撒",
+        "title": "撒脆花生簸匀起锅",
+        "summary": "关火或转微火，撒入去皮脆花生米大翻两铲裹匀亮油，趁花生酥脆立即装盘。",
+        "keyPoints": [
+          "花生必须最后关火前再放，久炒会吸湿回软",
+          "翻匀两下即刻出锅，成品红亮油润、酸甜糊辣脆嫩兼备"
+        ],
+        "chefTip": "花生一下锅颠两下就起锅，端上桌每一粒花生都得嘎嘣脆！",
+        "heatLevel": "low",
+        "durationLabel": "约 6 秒",
+        "interactionIntent": "点击脆花生碟撒入锅中颠匀出锅"
+      }
+    ]
+  },
+  "visualSpec": {
+    "canvasViewbox": "0 0 640 460",
+    "primaryVessel": "wok",
+    "vesselCenter": [
+      315.0,
+      270.0
+    ],
+    "vesselRadius": 156.0,
+    "colorPalette": {
+      "stage_ink": "#1B1412",
+      "wok_iron": "#2A1D17",
+      "chicken_raw": "#E9B69B",
+      "chicken_amber": "#D8893E",
+      "dried_chili": "#9B2A12",
+      "chili_bright": "#C63A1C",
+      "peppercorn": "#5E2118",
+      "scallion_white": "#F1EBD9",
+      "scallion_green": "#3F7A31",
+      "peanut_gold": "#E2A326",
+      "gongbao_sauce": "#6B2412",
+      "porcelain_bowl": "#FFF8EA"
+    },
+    "sharedLayerConventions": [
+      "layer_flame",
+      "layer_vessel",
+      "layer_wok_contents",
+      "layer_hotspot_bowl",
+      "layer_spatula"
+    ]
+  },
+  "stepAssets": {
+    "1": {
+      "stepIndex": 1,
+      "svgUrl": "/static/presets/rcp_preset_gongbaojiding/step_01.svg",
+      "timeline": {
+        "stepIndex": 1,
+        "canvasWidth": 640,
+        "canvasHeight": 460,
+        "defaultDurationSec": 3.6,
+        "ambientLayers": [
+          {
+            "layerId": "layer_flame",
+            "loopType": "pulse",
+            "scaleRange": [
+              0.98,
+              1.02
+            ],
+            "opacityRange": [
+              0.75,
+              0.95
+            ],
+            "periodSec": 1.8
+          }
+        ],
+        "hotspot": {
+          "targetLayerId": "layer_hotspot_bowl",
+          "label": "点击水淀粉小碟倒入鸡丁瓷碗抓匀锁水",
+          "anchor": {
+            "x": 496.0,
+            "y": 126.0,
+            "radius": 46.0
+          },
+          "highlightColor": "#E2A326"
+        },
+        "tracks": [
+          {
+            "layerId": "layer_hotspot_bowl",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.36,
+                "x": -181.0,
+                "y": 122.0,
+                "rotate": -35.0,
+                "scale": 0.95,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.6,
+                "x": -181.0,
+                "y": 132.0,
+                "rotate": -45.0,
+                "scale": 0.86,
+                "opacity": 0.0
+              }
+            ],
+            "ease": "easeInOut"
+          },
+          {
+            "layerId": "layer_wok_contents",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": -10.0,
+                "rotate": 0.0,
+                "scale": 0.84,
+                "opacity": 0.55
+              },
+              {
+                "at": 0.36,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.72,
+                "x": -14.0,
+                "y": -10.0,
+                "rotate": 9.0,
+                "scale": 1.04,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              }
+            ],
+            "ease": "easeOut"
+          },
+          {
+            "layerId": "layer_spatula",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 22.0,
+                "y": -18.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.85
+              },
+              {
+                "at": 0.45,
+                "x": -24.0,
+                "y": 14.0,
+                "rotate": -20.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.8,
+                "x": 14.0,
+                "y": -8.0,
+                "rotate": 12.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.95
+              }
+            ],
+            "ease": "easeInOut"
+          }
+        ]
+      },
+      "scenePlan": {
+        "stepIndex": 1,
+        "sceneOverview": "第 01 步《鸡丁码味上浆》灶台矢量分镜：点击右上备料碗入主容器并翻拌。",
+        "staticBackdropNotes": "640x460 墨黑灶台 (#1B1412) 配火力径向暖光",
+        "layers": [
+          {
+            "layerId": "layer_flame",
+            "role": "ambient",
+            "visualElements": "灶火或案板环境微光层",
+            "primaryColors": [
+              "#E2A326",
+              "#C63A1C"
+            ],
+            "restCenter": [
+              315.0,
+              371.4
+            ]
+          },
+          {
+            "layerId": "layer_vessel",
+            "role": "vessel",
+            "visualElements": "中心铁锅或备料青花白瓷碗",
+            "primaryColors": [
+              "#2A1D17",
+              "#FFF8EA"
+            ],
+            "restCenter": [
+              315.0,
+              270.0
+            ]
+          },
+          {
+            "layerId": "layer_wok_contents",
+            "role": "animated_prop",
+            "visualElements": "锅内/碗内主食材群组（鸡丁码味上浆）",
+            "primaryColors": [
+              "#E9B69B",
+              "#D89A7C",
+              "#FFF8EA"
+            ],
+            "restCenter": [
+              315.0,
+              270.0
+            ]
+          },
+          {
+            "layerId": "layer_spatula",
+            "role": "animated_prop",
+            "visualElements": "翻炒铁铲/调料筷",
+            "primaryColors": [
+              "#DFD3C3",
+              "#C9B79C"
+            ],
+            "restCenter": [
+              360.0,
+              230.0
+            ]
+          },
+          {
+            "layerId": "layer_hotspot_bowl",
+            "role": "hotspot_target",
+            "visualElements": "右上待点击投料小碗",
+            "primaryColors": [
+              "#FFF8EA",
+              "#E9B69B"
+            ],
+            "restCenter": [
+              496.0,
+              126.0
+            ]
+          }
+        ],
+        "hotspot": {
+          "targetLayerId": "layer_hotspot_bowl",
+          "label": "点击水淀粉小碟倒入鸡丁瓷碗抓匀锁水",
+          "anchor": {
+            "x": 496.0,
+            "y": 126.0,
+            "radius": 46.0
+          },
+          "highlightColor": "#E2A326"
+        },
+        "ambientLayers": [
+          {
+            "layerId": "layer_flame",
+            "loopType": "pulse",
+            "scaleRange": [
+              0.98,
+              1.02
+            ],
+            "opacityRange": [
+              0.75,
+              0.95
+            ],
+            "periodSec": 1.8
+          }
+        ],
+        "motionBeats": [
+          {
+            "layerId": "layer_hotspot_bowl",
+            "ease": "easeInOut",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.36,
+                "x": -181.0,
+                "y": 122.0,
+                "rotate": -35.0,
+                "scale": 0.95,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.6,
+                "x": -181.0,
+                "y": 132.0,
+                "rotate": -45.0,
+                "scale": 0.86,
+                "opacity": 0.0
+              }
+            ]
+          },
+          {
+            "layerId": "layer_wok_contents",
+            "ease": "easeOut",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": -10.0,
+                "rotate": 0.0,
+                "scale": 0.84,
+                "opacity": 0.55
+              },
+              {
+                "at": 0.36,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.72,
+                "x": -14.0,
+                "y": -10.0,
+                "rotate": 9.0,
+                "scale": 1.04,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              }
+            ]
+          },
+          {
+            "layerId": "layer_spatula",
+            "ease": "easeInOut",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 22.0,
+                "y": -18.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.85
+              },
+              {
+                "at": 0.45,
+                "x": -24.0,
+                "y": 14.0,
+                "rotate": -20.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.8,
+                "x": 14.0,
+                "y": -8.0,
+                "rotate": 12.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.95
+              }
+            ]
+          }
+        ],
+        "defaultDurationSec": 3.6
+      },
+      "pythonCode": "# 预置标杆《宫保鸡丁》 Step 01: [腌] 鸡丁码味上浆\nimport drawsvg as draw\n\nd = draw.Drawing(640, 460, origin=(0, 0))\n# Layers: layer_flame, layer_vessel, layer_wok_contents, layer_spatula, layer_hotspot_bowl\nd.save_svg('step_01.svg')\n",
+      "executionMs": 45,
+      "retryCount": 0,
+      "isFallback": false
+    },
+    "2": {
+      "stepIndex": 2,
+      "svgUrl": "/static/presets/rcp_preset_gongbaojiding/step_02.svg",
+      "timeline": {
+        "stepIndex": 2,
+        "canvasWidth": 640,
+        "canvasHeight": 460,
+        "defaultDurationSec": 3.6,
+        "ambientLayers": [
+          {
+            "layerId": "layer_flame",
+            "loopType": "pulse",
+            "scaleRange": [
+              0.98,
+              1.02
+            ],
+            "opacityRange": [
+              0.75,
+              0.95
+            ],
+            "periodSec": 1.8
+          }
+        ],
+        "hotspot": {
+          "targetLayerId": "layer_hotspot_bowl",
+          "label": "点击陈醋白糖料勺汇入芡汁碗搅匀",
+          "anchor": {
+            "x": 496.0,
+            "y": 126.0,
+            "radius": 46.0
+          },
+          "highlightColor": "#E2A326"
+        },
+        "tracks": [
+          {
+            "layerId": "layer_hotspot_bowl",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.36,
+                "x": -181.0,
+                "y": 122.0,
+                "rotate": -35.0,
+                "scale": 0.95,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.6,
+                "x": -181.0,
+                "y": 132.0,
+                "rotate": -45.0,
+                "scale": 0.86,
+                "opacity": 0.0
+              }
+            ],
+            "ease": "easeInOut"
+          },
+          {
+            "layerId": "layer_wok_contents",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": -10.0,
+                "rotate": 0.0,
+                "scale": 0.84,
+                "opacity": 0.55
+              },
+              {
+                "at": 0.36,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.72,
+                "x": -14.0,
+                "y": -10.0,
+                "rotate": 9.0,
+                "scale": 1.04,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              }
+            ],
+            "ease": "easeOut"
+          },
+          {
+            "layerId": "layer_spatula",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 22.0,
+                "y": -18.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.85
+              },
+              {
+                "at": 0.45,
+                "x": -24.0,
+                "y": 14.0,
+                "rotate": -20.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.8,
+                "x": 14.0,
+                "y": -8.0,
+                "rotate": 12.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.95
+              }
+            ],
+            "ease": "easeInOut"
+          }
+        ]
+      },
+      "scenePlan": {
+        "stepIndex": 2,
+        "sceneOverview": "第 02 步《调制小荔枝口碗芡》灶台矢量分镜：点击右上备料碗入主容器并翻拌。",
+        "staticBackdropNotes": "640x460 墨黑灶台 (#1B1412) 配火力径向暖光",
+        "layers": [
+          {
+            "layerId": "layer_flame",
+            "role": "ambient",
+            "visualElements": "灶火或案板环境微光层",
+            "primaryColors": [
+              "#E2A326",
+              "#C63A1C"
+            ],
+            "restCenter": [
+              315.0,
+              371.4
+            ]
+          },
+          {
+            "layerId": "layer_vessel",
+            "role": "vessel",
+            "visualElements": "中心铁锅或备料青花白瓷碗",
+            "primaryColors": [
+              "#2A1D17",
+              "#FFF8EA"
+            ],
+            "restCenter": [
+              315.0,
+              270.0
+            ]
+          },
+          {
+            "layerId": "layer_wok_contents",
+            "role": "animated_prop",
+            "visualElements": "锅内/碗内主食材群组（调制小荔枝口碗芡）",
+            "primaryColors": [
+              "#6B2412",
+              "#8E3418",
+              "#E2A326"
+            ],
+            "restCenter": [
+              315.0,
+              270.0
+            ]
+          },
+          {
+            "layerId": "layer_spatula",
+            "role": "animated_prop",
+            "visualElements": "翻炒铁铲/调料筷",
+            "primaryColors": [
+              "#DFD3C3",
+              "#C9B79C"
+            ],
+            "restCenter": [
+              360.0,
+              230.0
+            ]
+          },
+          {
+            "layerId": "layer_hotspot_bowl",
+            "role": "hotspot_target",
+            "visualElements": "右上待点击投料小碗",
+            "primaryColors": [
+              "#FFF8EA",
+              "#6B2412"
+            ],
+            "restCenter": [
+              496.0,
+              126.0
+            ]
+          }
+        ],
+        "hotspot": {
+          "targetLayerId": "layer_hotspot_bowl",
+          "label": "点击陈醋白糖料勺汇入芡汁碗搅匀",
+          "anchor": {
+            "x": 496.0,
+            "y": 126.0,
+            "radius": 46.0
+          },
+          "highlightColor": "#E2A326"
+        },
+        "ambientLayers": [
+          {
+            "layerId": "layer_flame",
+            "loopType": "pulse",
+            "scaleRange": [
+              0.98,
+              1.02
+            ],
+            "opacityRange": [
+              0.75,
+              0.95
+            ],
+            "periodSec": 1.8
+          }
+        ],
+        "motionBeats": [
+          {
+            "layerId": "layer_hotspot_bowl",
+            "ease": "easeInOut",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.36,
+                "x": -181.0,
+                "y": 122.0,
+                "rotate": -35.0,
+                "scale": 0.95,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.6,
+                "x": -181.0,
+                "y": 132.0,
+                "rotate": -45.0,
+                "scale": 0.86,
+                "opacity": 0.0
+              }
+            ]
+          },
+          {
+            "layerId": "layer_wok_contents",
+            "ease": "easeOut",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": -10.0,
+                "rotate": 0.0,
+                "scale": 0.84,
+                "opacity": 0.55
+              },
+              {
+                "at": 0.36,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.72,
+                "x": -14.0,
+                "y": -10.0,
+                "rotate": 9.0,
+                "scale": 1.04,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              }
+            ]
+          },
+          {
+            "layerId": "layer_spatula",
+            "ease": "easeInOut",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 22.0,
+                "y": -18.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.85
+              },
+              {
+                "at": 0.45,
+                "x": -24.0,
+                "y": 14.0,
+                "rotate": -20.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.8,
+                "x": 14.0,
+                "y": -8.0,
+                "rotate": 12.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.95
+              }
+            ]
+          }
+        ],
+        "defaultDurationSec": 3.6
+      },
+      "pythonCode": "# 预置标杆《宫保鸡丁》 Step 02: [调] 调制小荔枝口碗芡\nimport drawsvg as draw\n\nd = draw.Drawing(640, 460, origin=(0, 0))\n# Layers: layer_flame, layer_vessel, layer_wok_contents, layer_spatula, layer_hotspot_bowl\nd.save_svg('step_02.svg')\n",
+      "executionMs": 45,
+      "retryCount": 0,
+      "isFallback": false
+    },
+    "3": {
+      "stepIndex": 3,
+      "svgUrl": "/static/presets/rcp_preset_gongbaojiding/step_03.svg",
+      "timeline": {
+        "stepIndex": 3,
+        "canvasWidth": 640,
+        "canvasHeight": 460,
+        "defaultDurationSec": 3.6,
+        "ambientLayers": [
+          {
+            "layerId": "layer_flame",
+            "loopType": "pulse",
+            "scaleRange": [
+              0.95,
+              1.07
+            ],
+            "opacityRange": [
+              0.82,
+              1.0
+            ],
+            "periodSec": 1.0
+          }
+        ],
+        "hotspot": {
+          "targetLayerId": "layer_hotspot_bowl",
+          "label": "点击干辣椒与花椒碟下锅煸出枣红糊辣香",
+          "anchor": {
+            "x": 496.0,
+            "y": 126.0,
+            "radius": 46.0
+          },
+          "highlightColor": "#E2A326"
+        },
+        "tracks": [
+          {
+            "layerId": "layer_hotspot_bowl",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.36,
+                "x": -181.0,
+                "y": 122.0,
+                "rotate": -35.0,
+                "scale": 0.95,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.6,
+                "x": -181.0,
+                "y": 132.0,
+                "rotate": -45.0,
+                "scale": 0.86,
+                "opacity": 0.0
+              }
+            ],
+            "ease": "easeInOut"
+          },
+          {
+            "layerId": "layer_wok_contents",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": -10.0,
+                "rotate": 0.0,
+                "scale": 0.84,
+                "opacity": 0.55
+              },
+              {
+                "at": 0.36,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.72,
+                "x": -14.0,
+                "y": -10.0,
+                "rotate": 9.0,
+                "scale": 1.04,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              }
+            ],
+            "ease": "easeOut"
+          },
+          {
+            "layerId": "layer_spatula",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 22.0,
+                "y": -18.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.85
+              },
+              {
+                "at": 0.45,
+                "x": -24.0,
+                "y": 14.0,
+                "rotate": -20.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.8,
+                "x": 14.0,
+                "y": -8.0,
+                "rotate": 12.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.95
+              }
+            ],
+            "ease": "easeInOut"
+          }
+        ]
+      },
+      "scenePlan": {
+        "stepIndex": 3,
+        "sceneOverview": "第 03 步《温油煸出糊辣底香》灶台矢量分镜：点击右上备料碗入主容器并翻拌。",
+        "staticBackdropNotes": "640x460 墨黑灶台 (#1B1412) 配火力径向暖光",
+        "layers": [
+          {
+            "layerId": "layer_flame",
+            "role": "ambient",
+            "visualElements": "灶火或案板环境微光层",
+            "primaryColors": [
+              "#E2A326",
+              "#C63A1C"
+            ],
+            "restCenter": [
+              315.0,
+              371.4
+            ]
+          },
+          {
+            "layerId": "layer_vessel",
+            "role": "vessel",
+            "visualElements": "中心铁锅或备料青花白瓷碗",
+            "primaryColors": [
+              "#2A1D17",
+              "#FFF8EA"
+            ],
+            "restCenter": [
+              315.0,
+              270.0
+            ]
+          },
+          {
+            "layerId": "layer_wok_contents",
+            "role": "animated_prop",
+            "visualElements": "锅内/碗内主食材群组（温油煸出糊辣底香）",
+            "primaryColors": [
+              "#9B2A12",
+              "#C63A1C",
+              "#5E2118"
+            ],
+            "restCenter": [
+              315.0,
+              270.0
+            ]
+          },
+          {
+            "layerId": "layer_spatula",
+            "role": "animated_prop",
+            "visualElements": "翻炒铁铲/调料筷",
+            "primaryColors": [
+              "#DFD3C3",
+              "#C9B79C"
+            ],
+            "restCenter": [
+              360.0,
+              230.0
+            ]
+          },
+          {
+            "layerId": "layer_hotspot_bowl",
+            "role": "hotspot_target",
+            "visualElements": "右上待点击投料小碗",
+            "primaryColors": [
+              "#FFF8EA",
+              "#9B2A12"
+            ],
+            "restCenter": [
+              496.0,
+              126.0
+            ]
+          }
+        ],
+        "hotspot": {
+          "targetLayerId": "layer_hotspot_bowl",
+          "label": "点击干辣椒与花椒碟下锅煸出枣红糊辣香",
+          "anchor": {
+            "x": 496.0,
+            "y": 126.0,
+            "radius": 46.0
+          },
+          "highlightColor": "#E2A326"
+        },
+        "ambientLayers": [
+          {
+            "layerId": "layer_flame",
+            "loopType": "pulse",
+            "scaleRange": [
+              0.95,
+              1.07
+            ],
+            "opacityRange": [
+              0.82,
+              1.0
+            ],
+            "periodSec": 1.0
+          }
+        ],
+        "motionBeats": [
+          {
+            "layerId": "layer_hotspot_bowl",
+            "ease": "easeInOut",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.36,
+                "x": -181.0,
+                "y": 122.0,
+                "rotate": -35.0,
+                "scale": 0.95,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.6,
+                "x": -181.0,
+                "y": 132.0,
+                "rotate": -45.0,
+                "scale": 0.86,
+                "opacity": 0.0
+              }
+            ]
+          },
+          {
+            "layerId": "layer_wok_contents",
+            "ease": "easeOut",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": -10.0,
+                "rotate": 0.0,
+                "scale": 0.84,
+                "opacity": 0.55
+              },
+              {
+                "at": 0.36,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.72,
+                "x": -14.0,
+                "y": -10.0,
+                "rotate": 9.0,
+                "scale": 1.04,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              }
+            ]
+          },
+          {
+            "layerId": "layer_spatula",
+            "ease": "easeInOut",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 22.0,
+                "y": -18.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.85
+              },
+              {
+                "at": 0.45,
+                "x": -24.0,
+                "y": 14.0,
+                "rotate": -20.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.8,
+                "x": 14.0,
+                "y": -8.0,
+                "rotate": 12.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.95
+              }
+            ]
+          }
+        ],
+        "defaultDurationSec": 3.6
+      },
+      "pythonCode": "# 预置标杆《宫保鸡丁》 Step 03: [煸] 温油煸出糊辣底香\nimport drawsvg as draw\n\nd = draw.Drawing(640, 460, origin=(0, 0))\n# Layers: layer_flame, layer_vessel, layer_wok_contents, layer_spatula, layer_hotspot_bowl\nd.save_svg('step_03.svg')\n",
+      "executionMs": 45,
+      "retryCount": 0,
+      "isFallback": false
+    },
+    "4": {
+      "stepIndex": 4,
+      "svgUrl": "/static/presets/rcp_preset_gongbaojiding/step_04.svg",
+      "timeline": {
+        "stepIndex": 4,
+        "canvasWidth": 640,
+        "canvasHeight": 460,
+        "defaultDurationSec": 3.6,
+        "ambientLayers": [
+          {
+            "layerId": "layer_flame",
+            "loopType": "pulse",
+            "scaleRange": [
+              0.95,
+              1.07
+            ],
+            "opacityRange": [
+              0.82,
+              1.0
+            ],
+            "periodSec": 0.72
+          }
+        ],
+        "hotspot": {
+          "targetLayerId": "layer_hotspot_bowl",
+          "label": "点击码味鸡丁碗滑入猛火红油锅快速翻炒",
+          "anchor": {
+            "x": 496.0,
+            "y": 126.0,
+            "radius": 46.0
+          },
+          "highlightColor": "#E2A326"
+        },
+        "tracks": [
+          {
+            "layerId": "layer_hotspot_bowl",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.36,
+                "x": -181.0,
+                "y": 122.0,
+                "rotate": -35.0,
+                "scale": 0.95,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.6,
+                "x": -181.0,
+                "y": 132.0,
+                "rotate": -45.0,
+                "scale": 0.86,
+                "opacity": 0.0
+              }
+            ],
+            "ease": "easeInOut"
+          },
+          {
+            "layerId": "layer_wok_contents",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": -10.0,
+                "rotate": 0.0,
+                "scale": 0.84,
+                "opacity": 0.55
+              },
+              {
+                "at": 0.36,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.72,
+                "x": -14.0,
+                "y": -10.0,
+                "rotate": 9.0,
+                "scale": 1.04,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              }
+            ],
+            "ease": "easeOut"
+          },
+          {
+            "layerId": "layer_spatula",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 22.0,
+                "y": -18.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.85
+              },
+              {
+                "at": 0.45,
+                "x": -24.0,
+                "y": 14.0,
+                "rotate": -20.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.8,
+                "x": 14.0,
+                "y": -8.0,
+                "rotate": 12.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.95
+              }
+            ],
+            "ease": "easeInOut"
+          }
+        ]
+      },
+      "scenePlan": {
+        "stepIndex": 4,
+        "sceneOverview": "第 04 步《猛火下鸡丁滑散断生》灶台矢量分镜：点击右上备料碗入主容器并翻拌。",
+        "staticBackdropNotes": "640x460 墨黑灶台 (#1B1412) 配火力径向暖光",
+        "layers": [
+          {
+            "layerId": "layer_flame",
+            "role": "ambient",
+            "visualElements": "灶火或案板环境微光层",
+            "primaryColors": [
+              "#E2A326",
+              "#C63A1C"
+            ],
+            "restCenter": [
+              315.0,
+              371.4
+            ]
+          },
+          {
+            "layerId": "layer_vessel",
+            "role": "vessel",
+            "visualElements": "中心铁锅或备料青花白瓷碗",
+            "primaryColors": [
+              "#2A1D17",
+              "#FFF8EA"
+            ],
+            "restCenter": [
+              315.0,
+              270.0
+            ]
+          },
+          {
+            "layerId": "layer_wok_contents",
+            "role": "animated_prop",
+            "visualElements": "锅内/碗内主食材群组（猛火下鸡丁滑散断生）",
+            "primaryColors": [
+              "#D8893E",
+              "#9B2A12",
+              "#E2A326"
+            ],
+            "restCenter": [
+              315.0,
+              270.0
+            ]
+          },
+          {
+            "layerId": "layer_spatula",
+            "role": "animated_prop",
+            "visualElements": "翻炒铁铲/调料筷",
+            "primaryColors": [
+              "#DFD3C3",
+              "#C9B79C"
+            ],
+            "restCenter": [
+              360.0,
+              230.0
+            ]
+          },
+          {
+            "layerId": "layer_hotspot_bowl",
+            "role": "hotspot_target",
+            "visualElements": "右上待点击投料小碗",
+            "primaryColors": [
+              "#FFF8EA",
+              "#D8893E"
+            ],
+            "restCenter": [
+              496.0,
+              126.0
+            ]
+          }
+        ],
+        "hotspot": {
+          "targetLayerId": "layer_hotspot_bowl",
+          "label": "点击码味鸡丁碗滑入猛火红油锅快速翻炒",
+          "anchor": {
+            "x": 496.0,
+            "y": 126.0,
+            "radius": 46.0
+          },
+          "highlightColor": "#E2A326"
+        },
+        "ambientLayers": [
+          {
+            "layerId": "layer_flame",
+            "loopType": "pulse",
+            "scaleRange": [
+              0.95,
+              1.07
+            ],
+            "opacityRange": [
+              0.82,
+              1.0
+            ],
+            "periodSec": 0.72
+          }
+        ],
+        "motionBeats": [
+          {
+            "layerId": "layer_hotspot_bowl",
+            "ease": "easeInOut",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.36,
+                "x": -181.0,
+                "y": 122.0,
+                "rotate": -35.0,
+                "scale": 0.95,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.6,
+                "x": -181.0,
+                "y": 132.0,
+                "rotate": -45.0,
+                "scale": 0.86,
+                "opacity": 0.0
+              }
+            ]
+          },
+          {
+            "layerId": "layer_wok_contents",
+            "ease": "easeOut",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": -10.0,
+                "rotate": 0.0,
+                "scale": 0.84,
+                "opacity": 0.55
+              },
+              {
+                "at": 0.36,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.72,
+                "x": -14.0,
+                "y": -10.0,
+                "rotate": 9.0,
+                "scale": 1.04,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              }
+            ]
+          },
+          {
+            "layerId": "layer_spatula",
+            "ease": "easeInOut",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 22.0,
+                "y": -18.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.85
+              },
+              {
+                "at": 0.45,
+                "x": -24.0,
+                "y": 14.0,
+                "rotate": -20.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.8,
+                "x": 14.0,
+                "y": -8.0,
+                "rotate": 12.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.95
+              }
+            ]
+          }
+        ],
+        "defaultDurationSec": 3.6
+      },
+      "pythonCode": "# 预置标杆《宫保鸡丁》 Step 04: [炒] 猛火下鸡丁滑散断生\nimport drawsvg as draw\n\nd = draw.Drawing(640, 460, origin=(0, 0))\n# Layers: layer_flame, layer_vessel, layer_wok_contents, layer_spatula, layer_hotspot_bowl\nd.save_svg('step_04.svg')\n",
+      "executionMs": 45,
+      "retryCount": 0,
+      "isFallback": false
+    },
+    "5": {
+      "stepIndex": 5,
+      "svgUrl": "/static/presets/rcp_preset_gongbaojiding/step_05.svg",
+      "timeline": {
+        "stepIndex": 5,
+        "canvasWidth": 640,
+        "canvasHeight": 460,
+        "defaultDurationSec": 3.6,
+        "ambientLayers": [
+          {
+            "layerId": "layer_flame",
+            "loopType": "pulse",
+            "scaleRange": [
+              0.95,
+              1.07
+            ],
+            "opacityRange": [
+              0.82,
+              1.0
+            ],
+            "periodSec": 0.72
+          }
+        ],
+        "hotspot": {
+          "targetLayerId": "layer_hotspot_bowl",
+          "label": "点击葱白姜蒜碟投入热锅猛火爆香",
+          "anchor": {
+            "x": 496.0,
+            "y": 126.0,
+            "radius": 46.0
+          },
+          "highlightColor": "#E2A326"
+        },
+        "tracks": [
+          {
+            "layerId": "layer_hotspot_bowl",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.36,
+                "x": -181.0,
+                "y": 122.0,
+                "rotate": -35.0,
+                "scale": 0.95,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.6,
+                "x": -181.0,
+                "y": 132.0,
+                "rotate": -45.0,
+                "scale": 0.86,
+                "opacity": 0.0
+              }
+            ],
+            "ease": "easeInOut"
+          },
+          {
+            "layerId": "layer_wok_contents",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": -10.0,
+                "rotate": 0.0,
+                "scale": 0.84,
+                "opacity": 0.55
+              },
+              {
+                "at": 0.36,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.72,
+                "x": -14.0,
+                "y": -10.0,
+                "rotate": 9.0,
+                "scale": 1.04,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              }
+            ],
+            "ease": "easeOut"
+          },
+          {
+            "layerId": "layer_spatula",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 22.0,
+                "y": -18.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.85
+              },
+              {
+                "at": 0.45,
+                "x": -24.0,
+                "y": 14.0,
+                "rotate": -20.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.8,
+                "x": 14.0,
+                "y": -8.0,
+                "rotate": 12.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.95
+              }
+            ],
+            "ease": "easeInOut"
+          }
+        ]
+      },
+      "scenePlan": {
+        "stepIndex": 5,
+        "sceneOverview": "第 05 步《下姜蒜大葱段合炒增香》灶台矢量分镜：点击右上备料碗入主容器并翻拌。",
+        "staticBackdropNotes": "640x460 墨黑灶台 (#1B1412) 配火力径向暖光",
+        "layers": [
+          {
+            "layerId": "layer_flame",
+            "role": "ambient",
+            "visualElements": "灶火或案板环境微光层",
+            "primaryColors": [
+              "#E2A326",
+              "#C63A1C"
+            ],
+            "restCenter": [
+              315.0,
+              371.4
+            ]
+          },
+          {
+            "layerId": "layer_vessel",
+            "role": "vessel",
+            "visualElements": "中心铁锅或备料青花白瓷碗",
+            "primaryColors": [
+              "#2A1D17",
+              "#FFF8EA"
+            ],
+            "restCenter": [
+              315.0,
+              270.0
+            ]
+          },
+          {
+            "layerId": "layer_wok_contents",
+            "role": "animated_prop",
+            "visualElements": "锅内/碗内主食材群组（下姜蒜大葱段合炒增香）",
+            "primaryColors": [
+              "#F1EBD9",
+              "#3F7A31",
+              "#D8893E"
+            ],
+            "restCenter": [
+              315.0,
+              270.0
+            ]
+          },
+          {
+            "layerId": "layer_spatula",
+            "role": "animated_prop",
+            "visualElements": "翻炒铁铲/调料筷",
+            "primaryColors": [
+              "#DFD3C3",
+              "#C9B79C"
+            ],
+            "restCenter": [
+              360.0,
+              230.0
+            ]
+          },
+          {
+            "layerId": "layer_hotspot_bowl",
+            "role": "hotspot_target",
+            "visualElements": "右上待点击投料小碗",
+            "primaryColors": [
+              "#FFF8EA",
+              "#F1EBD9"
+            ],
+            "restCenter": [
+              496.0,
+              126.0
+            ]
+          }
+        ],
+        "hotspot": {
+          "targetLayerId": "layer_hotspot_bowl",
+          "label": "点击葱白姜蒜碟投入热锅猛火爆香",
+          "anchor": {
+            "x": 496.0,
+            "y": 126.0,
+            "radius": 46.0
+          },
+          "highlightColor": "#E2A326"
+        },
+        "ambientLayers": [
+          {
+            "layerId": "layer_flame",
+            "loopType": "pulse",
+            "scaleRange": [
+              0.95,
+              1.07
+            ],
+            "opacityRange": [
+              0.82,
+              1.0
+            ],
+            "periodSec": 0.72
+          }
+        ],
+        "motionBeats": [
+          {
+            "layerId": "layer_hotspot_bowl",
+            "ease": "easeInOut",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.36,
+                "x": -181.0,
+                "y": 122.0,
+                "rotate": -35.0,
+                "scale": 0.95,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.6,
+                "x": -181.0,
+                "y": 132.0,
+                "rotate": -45.0,
+                "scale": 0.86,
+                "opacity": 0.0
+              }
+            ]
+          },
+          {
+            "layerId": "layer_wok_contents",
+            "ease": "easeOut",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": -10.0,
+                "rotate": 0.0,
+                "scale": 0.84,
+                "opacity": 0.55
+              },
+              {
+                "at": 0.36,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.72,
+                "x": -14.0,
+                "y": -10.0,
+                "rotate": 9.0,
+                "scale": 1.04,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              }
+            ]
+          },
+          {
+            "layerId": "layer_spatula",
+            "ease": "easeInOut",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 22.0,
+                "y": -18.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.85
+              },
+              {
+                "at": 0.45,
+                "x": -24.0,
+                "y": 14.0,
+                "rotate": -20.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.8,
+                "x": 14.0,
+                "y": -8.0,
+                "rotate": 12.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.95
+              }
+            ]
+          }
+        ],
+        "defaultDurationSec": 3.6
+      },
+      "pythonCode": "# 预置标杆《宫保鸡丁》 Step 05: [爆] 下姜蒜大葱段合炒增香\nimport drawsvg as draw\n\nd = draw.Drawing(640, 460, origin=(0, 0))\n# Layers: layer_flame, layer_vessel, layer_wok_contents, layer_spatula, layer_hotspot_bowl\nd.save_svg('step_05.svg')\n",
+      "executionMs": 45,
+      "retryCount": 0,
+      "isFallback": false
+    },
+    "6": {
+      "stepIndex": 6,
+      "svgUrl": "/static/presets/rcp_preset_gongbaojiding/step_06.svg",
+      "timeline": {
+        "stepIndex": 6,
+        "canvasWidth": 640,
+        "canvasHeight": 460,
+        "defaultDurationSec": 3.6,
+        "ambientLayers": [
+          {
+            "layerId": "layer_flame",
+            "loopType": "pulse",
+            "scaleRange": [
+              0.95,
+              1.07
+            ],
+            "opacityRange": [
+              0.82,
+              1.0
+            ],
+            "periodSec": 0.72
+          }
+        ],
+        "hotspot": {
+          "targetLayerId": "layer_hotspot_bowl",
+          "label": "点击宫保碗芡沿锅边淋入翻炒收亮",
+          "anchor": {
+            "x": 496.0,
+            "y": 126.0,
+            "radius": 46.0
+          },
+          "highlightColor": "#E2A326"
+        },
+        "tracks": [
+          {
+            "layerId": "layer_hotspot_bowl",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.36,
+                "x": -181.0,
+                "y": 122.0,
+                "rotate": -35.0,
+                "scale": 0.95,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.6,
+                "x": -181.0,
+                "y": 132.0,
+                "rotate": -45.0,
+                "scale": 0.86,
+                "opacity": 0.0
+              }
+            ],
+            "ease": "easeInOut"
+          },
+          {
+            "layerId": "layer_wok_contents",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": -10.0,
+                "rotate": 0.0,
+                "scale": 0.84,
+                "opacity": 0.55
+              },
+              {
+                "at": 0.36,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.72,
+                "x": -14.0,
+                "y": -10.0,
+                "rotate": 9.0,
+                "scale": 1.04,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              }
+            ],
+            "ease": "easeOut"
+          },
+          {
+            "layerId": "layer_spatula",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 22.0,
+                "y": -18.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.85
+              },
+              {
+                "at": 0.45,
+                "x": -24.0,
+                "y": 14.0,
+                "rotate": -20.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.8,
+                "x": 14.0,
+                "y": -8.0,
+                "rotate": 12.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.95
+              }
+            ],
+            "ease": "easeInOut"
+          }
+        ]
+      },
+      "scenePlan": {
+        "stepIndex": 6,
+        "sceneOverview": "第 06 步《烹入宫保碗芡翻匀紧汁》灶台矢量分镜：点击右上备料碗入主容器并翻拌。",
+        "staticBackdropNotes": "640x460 墨黑灶台 (#1B1412) 配火力径向暖光",
+        "layers": [
+          {
+            "layerId": "layer_flame",
+            "role": "ambient",
+            "visualElements": "灶火或案板环境微光层",
+            "primaryColors": [
+              "#E2A326",
+              "#C63A1C"
+            ],
+            "restCenter": [
+              315.0,
+              371.4
+            ]
+          },
+          {
+            "layerId": "layer_vessel",
+            "role": "vessel",
+            "visualElements": "中心铁锅或备料青花白瓷碗",
+            "primaryColors": [
+              "#2A1D17",
+              "#FFF8EA"
+            ],
+            "restCenter": [
+              315.0,
+              270.0
+            ]
+          },
+          {
+            "layerId": "layer_wok_contents",
+            "role": "animated_prop",
+            "visualElements": "锅内/碗内主食材群组（烹入宫保碗芡翻匀紧汁）",
+            "primaryColors": [
+              "#6B2412",
+              "#C63A1C",
+              "#D8893E"
+            ],
+            "restCenter": [
+              315.0,
+              270.0
+            ]
+          },
+          {
+            "layerId": "layer_spatula",
+            "role": "animated_prop",
+            "visualElements": "翻炒铁铲/调料筷",
+            "primaryColors": [
+              "#DFD3C3",
+              "#C9B79C"
+            ],
+            "restCenter": [
+              360.0,
+              230.0
+            ]
+          },
+          {
+            "layerId": "layer_hotspot_bowl",
+            "role": "hotspot_target",
+            "visualElements": "右上待点击投料小碗",
+            "primaryColors": [
+              "#FFF8EA",
+              "#6B2412"
+            ],
+            "restCenter": [
+              496.0,
+              126.0
+            ]
+          }
+        ],
+        "hotspot": {
+          "targetLayerId": "layer_hotspot_bowl",
+          "label": "点击宫保碗芡沿锅边淋入翻炒收亮",
+          "anchor": {
+            "x": 496.0,
+            "y": 126.0,
+            "radius": 46.0
+          },
+          "highlightColor": "#E2A326"
+        },
+        "ambientLayers": [
+          {
+            "layerId": "layer_flame",
+            "loopType": "pulse",
+            "scaleRange": [
+              0.95,
+              1.07
+            ],
+            "opacityRange": [
+              0.82,
+              1.0
+            ],
+            "periodSec": 0.72
+          }
+        ],
+        "motionBeats": [
+          {
+            "layerId": "layer_hotspot_bowl",
+            "ease": "easeInOut",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.36,
+                "x": -181.0,
+                "y": 122.0,
+                "rotate": -35.0,
+                "scale": 0.95,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.6,
+                "x": -181.0,
+                "y": 132.0,
+                "rotate": -45.0,
+                "scale": 0.86,
+                "opacity": 0.0
+              }
+            ]
+          },
+          {
+            "layerId": "layer_wok_contents",
+            "ease": "easeOut",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": -10.0,
+                "rotate": 0.0,
+                "scale": 0.84,
+                "opacity": 0.55
+              },
+              {
+                "at": 0.36,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.72,
+                "x": -14.0,
+                "y": -10.0,
+                "rotate": 9.0,
+                "scale": 1.04,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              }
+            ]
+          },
+          {
+            "layerId": "layer_spatula",
+            "ease": "easeInOut",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 22.0,
+                "y": -18.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.85
+              },
+              {
+                "at": 0.45,
+                "x": -24.0,
+                "y": 14.0,
+                "rotate": -20.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.8,
+                "x": 14.0,
+                "y": -8.0,
+                "rotate": 12.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.95
+              }
+            ]
+          }
+        ],
+        "defaultDurationSec": 3.6
+      },
+      "pythonCode": "# 预置标杆《宫保鸡丁》 Step 06: [收] 烹入宫保碗芡翻匀紧汁\nimport drawsvg as draw\n\nd = draw.Drawing(640, 460, origin=(0, 0))\n# Layers: layer_flame, layer_vessel, layer_wok_contents, layer_spatula, layer_hotspot_bowl\nd.save_svg('step_06.svg')\n",
+      "executionMs": 45,
+      "retryCount": 0,
+      "isFallback": false
+    },
+    "7": {
+      "stepIndex": 7,
+      "svgUrl": "/static/presets/rcp_preset_gongbaojiding/step_07.svg",
+      "timeline": {
+        "stepIndex": 7,
+        "canvasWidth": 640,
+        "canvasHeight": 460,
+        "defaultDurationSec": 3.6,
+        "ambientLayers": [
+          {
+            "layerId": "layer_flame",
+            "loopType": "pulse",
+            "scaleRange": [
+              0.95,
+              1.07
+            ],
+            "opacityRange": [
+              0.82,
+              1.0
+            ],
+            "periodSec": 1.0
+          }
+        ],
+        "hotspot": {
+          "targetLayerId": "layer_hotspot_bowl",
+          "label": "点击脆花生碟撒入锅中颠匀出锅",
+          "anchor": {
+            "x": 496.0,
+            "y": 126.0,
+            "radius": 46.0
+          },
+          "highlightColor": "#E2A326"
+        },
+        "tracks": [
+          {
+            "layerId": "layer_hotspot_bowl",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.36,
+                "x": -181.0,
+                "y": 122.0,
+                "rotate": -35.0,
+                "scale": 0.95,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.6,
+                "x": -181.0,
+                "y": 132.0,
+                "rotate": -45.0,
+                "scale": 0.86,
+                "opacity": 0.0
+              }
+            ],
+            "ease": "easeInOut"
+          },
+          {
+            "layerId": "layer_wok_contents",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": -10.0,
+                "rotate": 0.0,
+                "scale": 0.84,
+                "opacity": 0.55
+              },
+              {
+                "at": 0.36,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.72,
+                "x": -14.0,
+                "y": -10.0,
+                "rotate": 9.0,
+                "scale": 1.04,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              }
+            ],
+            "ease": "easeOut"
+          },
+          {
+            "layerId": "layer_spatula",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 22.0,
+                "y": -18.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.85
+              },
+              {
+                "at": 0.45,
+                "x": -24.0,
+                "y": 14.0,
+                "rotate": -20.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.8,
+                "x": 14.0,
+                "y": -8.0,
+                "rotate": 12.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.95
+              }
+            ],
+            "ease": "easeInOut"
+          }
+        ]
+      },
+      "scenePlan": {
+        "stepIndex": 7,
+        "sceneOverview": "第 07 步《撒脆花生簸匀起锅》灶台矢量分镜：点击右上备料碗入主容器并翻拌。",
+        "staticBackdropNotes": "640x460 墨黑灶台 (#1B1412) 配火力径向暖光",
+        "layers": [
+          {
+            "layerId": "layer_flame",
+            "role": "ambient",
+            "visualElements": "灶火或案板环境微光层",
+            "primaryColors": [
+              "#E2A326",
+              "#C63A1C"
+            ],
+            "restCenter": [
+              315.0,
+              371.4
+            ]
+          },
+          {
+            "layerId": "layer_vessel",
+            "role": "vessel",
+            "visualElements": "中心铁锅或备料青花白瓷碗",
+            "primaryColors": [
+              "#2A1D17",
+              "#FFF8EA"
+            ],
+            "restCenter": [
+              315.0,
+              270.0
+            ]
+          },
+          {
+            "layerId": "layer_wok_contents",
+            "role": "animated_prop",
+            "visualElements": "锅内/碗内主食材群组（撒脆花生簸匀起锅）",
+            "primaryColors": [
+              "#E2A326",
+              "#C96D28",
+              "#9B2A12"
+            ],
+            "restCenter": [
+              315.0,
+              270.0
+            ]
+          },
+          {
+            "layerId": "layer_spatula",
+            "role": "animated_prop",
+            "visualElements": "翻炒铁铲/调料筷",
+            "primaryColors": [
+              "#DFD3C3",
+              "#C9B79C"
+            ],
+            "restCenter": [
+              360.0,
+              230.0
+            ]
+          },
+          {
+            "layerId": "layer_hotspot_bowl",
+            "role": "hotspot_target",
+            "visualElements": "右上待点击投料小碗",
+            "primaryColors": [
+              "#FFF8EA",
+              "#E2A326"
+            ],
+            "restCenter": [
+              496.0,
+              126.0
+            ]
+          }
+        ],
+        "hotspot": {
+          "targetLayerId": "layer_hotspot_bowl",
+          "label": "点击脆花生碟撒入锅中颠匀出锅",
+          "anchor": {
+            "x": 496.0,
+            "y": 126.0,
+            "radius": 46.0
+          },
+          "highlightColor": "#E2A326"
+        },
+        "ambientLayers": [
+          {
+            "layerId": "layer_flame",
+            "loopType": "pulse",
+            "scaleRange": [
+              0.95,
+              1.07
+            ],
+            "opacityRange": [
+              0.82,
+              1.0
+            ],
+            "periodSec": 1.0
+          }
+        ],
+        "motionBeats": [
+          {
+            "layerId": "layer_hotspot_bowl",
+            "ease": "easeInOut",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.36,
+                "x": -181.0,
+                "y": 122.0,
+                "rotate": -35.0,
+                "scale": 0.95,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.6,
+                "x": -181.0,
+                "y": 132.0,
+                "rotate": -45.0,
+                "scale": 0.86,
+                "opacity": 0.0
+              }
+            ]
+          },
+          {
+            "layerId": "layer_wok_contents",
+            "ease": "easeOut",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 0.0,
+                "y": -10.0,
+                "rotate": 0.0,
+                "scale": 0.84,
+                "opacity": 0.55
+              },
+              {
+                "at": 0.36,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.72,
+                "x": -14.0,
+                "y": -10.0,
+                "rotate": 9.0,
+                "scale": 1.04,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              }
+            ]
+          },
+          {
+            "layerId": "layer_spatula",
+            "ease": "easeInOut",
+            "keyframes": [
+              {
+                "at": 0.0,
+                "x": 22.0,
+                "y": -18.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.85
+              },
+              {
+                "at": 0.45,
+                "x": -24.0,
+                "y": 14.0,
+                "rotate": -20.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 0.8,
+                "x": 14.0,
+                "y": -8.0,
+                "rotate": 12.0,
+                "scale": 1.0,
+                "opacity": 1.0
+              },
+              {
+                "at": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rotate": 0.0,
+                "scale": 1.0,
+                "opacity": 0.95
+              }
+            ]
+          }
+        ],
+        "defaultDurationSec": 3.6
+      },
+      "pythonCode": "# 预置标杆《宫保鸡丁》 Step 07: [撒] 撒脆花生簸匀起锅\nimport drawsvg as draw\n\nd = draw.Drawing(640, 460, origin=(0, 0))\n# Layers: layer_flame, layer_vessel, layer_wok_contents, layer_spatula, layer_hotspot_bowl\nd.save_svg('step_07.svg')\n",
+      "executionMs": 45,
+      "retryCount": 0,
+      "isFallback": false
+    }
+  }
+}

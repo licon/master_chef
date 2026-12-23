@@ -4,6 +4,8 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.schemas.timeline import StepTimeline
+
 
 @dataclass(slots=True)
 class SandboxExecutionResult:
@@ -12,6 +14,7 @@ class SandboxExecutionResult:
     success: bool
     svg_path: Path | None = None
     timeline_path: Path | None = None
+    timeline: StepTimeline | None = None
     stdout: str = ""
     stderr: str = ""
     error_stage: str | None = None
@@ -29,5 +32,6 @@ class SandboxRunner(ABC):
         step_index: int,
         attempt: int,
         python_code: str,
+        required_layer_ids: set[str] | None = None,
     ) -> SandboxExecutionResult:
         """Audit, execute, and validate outputs (`scene.svg` + `timeline.json`) for one step."""

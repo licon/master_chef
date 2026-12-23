@@ -25,13 +25,16 @@ class Settings(BaseSettings):
     sandbox_timeout_sec: int = 12
     sandbox_max_memory_mb: int = 256
     sandbox_max_retries: int = 3
+    sandbox_max_concurrency: int = 4
+    sandbox_max_file_size_mb: int = 8
     sandbox_tmp_dir: Path = Path("./data/sandbox_tmp")
 
-    # Local storage paths
+    # Local storage & LangGraph checkpoint paths
     data_dir: Path = Path("./data")
     recipes_dir: Path = Path("./data/recipes")
     presets_dir: Path = Path("./data/presets")
     sqlite_db_path: Path = Path("./data/master_chef.db")
+    checkpoint_db_path: Path = Path("./data/checkpoints.db")
 
     # HTTP Server & CORS
     backend_host: str = "0.0.0.0"

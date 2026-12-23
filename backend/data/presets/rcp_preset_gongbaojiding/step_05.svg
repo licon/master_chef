@@ -1,0 +1,63 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="460" viewBox="0 0 640 460">
+<defs>
+<radialGradient cx="315.0" cy="298.0" r="230.88" gradientUnits="userSpaceOnUse" id="d0">
+<stop offset="0.0" stop-color="#C63A1C" stop-opacity="0.96" />
+<stop offset="1.0" stop-color="#1B1412" stop-opacity="0.0" />
+</radialGradient>
+<radialGradient cx="291.0" cy="248.0" r="156.0" gradientUnits="userSpaceOnUse" id="d1">
+<stop offset="0.0" stop-color="#3A2A23" stop-opacity="1.0" />
+<stop offset="0.72" stop-color="#241915" stop-opacity="1.0" />
+<stop offset="1.0" stop-color="#150F0D" stop-opacity="1.0" />
+</radialGradient>
+</defs>
+<rect x="0" y="0" width="640" height="460" fill="#1B1412" />
+<rect x="0" y="0" width="640" height="460" fill="url(#d0)" />
+<path d="M42,398 L598,398" stroke="#3C2B22" stroke-width="2" />
+<g id="layer_flame">
+<path d="M214.3,368.08000000000004 Q225.3,339.58000000000004,236.3,368.08000000000004 Q225.3,374.08000000000004,214.3,368.08000000000004 Z" fill="#E2A326" opacity="0.9" />
+<path d="M236.72500000000002,370.08000000000004 Q247.72500000000002,338.73,258.725,370.08000000000004 Q247.72500000000002,376.08000000000004,236.72500000000002,370.08000000000004 Z" fill="#C63A1C" opacity="0.9" />
+<path d="M259.15,372.08000000000004 Q270.15,337.88000000000005,281.15,372.08000000000004 Q270.15,378.08000000000004,259.15,372.08000000000004 Z" fill="#E2A326" opacity="0.9" />
+<path d="M281.575,374.08000000000004 Q292.575,337.03000000000003,303.575,374.08000000000004 Q292.575,380.08000000000004,281.575,374.08000000000004 Z" fill="#C63A1C" opacity="0.9" />
+<path d="M304.0,376.08000000000004 Q315.0,336.18000000000006,326.0,376.08000000000004 Q315.0,382.08000000000004,304.0,376.08000000000004 Z" fill="#E2A326" opacity="0.9" />
+<path d="M326.425,374.08000000000004 Q337.425,337.03000000000003,348.425,374.08000000000004 Q337.425,380.08000000000004,326.425,374.08000000000004 Z" fill="#C63A1C" opacity="0.9" />
+<path d="M348.85,372.08000000000004 Q359.85,337.88000000000005,370.85,372.08000000000004 Q359.85,378.08000000000004,348.85,372.08000000000004 Z" fill="#E2A326" opacity="0.9" />
+<path d="M371.275,370.08000000000004 Q382.275,338.73,393.275,370.08000000000004 Q382.275,376.08000000000004,371.275,370.08000000000004 Z" fill="#C63A1C" opacity="0.9" />
+<path d="M393.7,368.08000000000004 Q404.7,339.58000000000004,415.7,368.08000000000004 Q404.7,374.08000000000004,393.7,368.08000000000004 Z" fill="#E2A326" opacity="0.9" />
+</g>
+<g id="layer_vessel">
+<rect x="135.0" y="256.0" width="26" height="28" rx="8" ry="8" fill="none" stroke="#755E50" stroke-width="5" />
+<path d="M465.0,282.0 L543.0,306.0" stroke="#7C5330" stroke-width="15" stroke-linecap="round" />
+<ellipse cx="315.0" cy="270.0" rx="156.0" ry="112.32" fill="url(#d1)" stroke="#6E584B" stroke-width="5" />
+<ellipse cx="315.0" cy="278.0" rx="87.36000000000001" ry="57.72" fill="#8F3914" opacity="0.45" />
+</g>
+<g id="layer_wok_contents">
+<rect x="325.7" y="265.0" width="20" height="10" rx="3" fill="#F1EBD9" stroke="#3F7A31" stroke-width="1.2" />
+<rect x="348.1242456041376" y="274.2997160866122" width="22" height="16" rx="5" fill="#D8893E" />
+<rect x="353.7870130226373" y="301.31424210668575" width="24" height="8" rx="4" fill="#9B2A12" />
+<rect x="311.3966517835614" y="277.3256924511852" width="20" height="10" rx="3" fill="#F1EBD9" stroke="#3F7A31" stroke-width="1.2" />
+<rect x="298.9512752241723" y="292.0743421159366" width="22" height="16" rx="5" fill="#D8893E" />
+<rect x="265.05" y="307.1535271878365" width="24" height="8" rx="4" fill="#9B2A12" />
+<rect x="288.2533482164386" y="272.61769686971047" width="20" height="10" rx="3" fill="#F1EBD9" stroke="#3F7A31" stroke-width="1.2" />
+<rect x="256.7554708845572" y="268.28724953032906" width="22" height="16" rx="5" fill="#D8893E" />
+<rect x="228.75859710430416" y="256.1200364523401" width="24" height="8" rx="4" fill="#9B2A12" />
+<rect x="288.2533482164386" y="257.38230313028953" width="20" height="10" rx="3" fill="#F1EBD9" stroke="#3F7A31" stroke-width="1.2" />
+<rect x="279.84999999999997" y="235.81139178955857" width="22" height="16" rx="5" fill="#D8893E" />
+<rect x="295.06628963798505" y="218.74031953209965" width="24" height="8" rx="4" fill="#9B2A12" />
+<rect x="311.3966517835614" y="252.6743075488148" width="20" height="10" rx="3" fill="#F1EBD9" stroke="#3F7A31" stroke-width="1.2" />
+<rect x="336.3190082871329" y="239.5273004775636" width="22" height="16" rx="5" fill="#D8893E" />
+<rect x="372.3381002350734" y="246.67187472103797" width="24" height="8" rx="4" fill="#9B2A12" />
+</g>
+<g id="layer_spatula">
+<path d="M411.0,176.0 L335.0,258.0" stroke="#C9B79C" stroke-width="6" stroke-linecap="round" />
+<path d="M340.0,252.0 L311.0,276.0 L329.0,290.0 L351.0,264.0 Z" fill="#DFD3C3" stroke="#5A473D" stroke-width="1.5" />
+</g>
+<g id="layer_hotspot_bowl">
+<ellipse cx="496.0" cy="132.0" rx="46" ry="28" fill="#FFF8EA" stroke="#C63A1C" stroke-width="3" />
+<rect x="476.0" y="124.0" width="14" height="8" rx="2" fill="#F1EBD9" />
+<rect x="484.0" y="129.0" width="14" height="8" rx="2" fill="#F1EBD9" />
+<rect x="492.0" y="124.0" width="14" height="8" rx="2" fill="#F1EBD9" />
+<rect x="500.0" y="129.0" width="14" height="8" rx="2" fill="#F1EBD9" />
+<rect x="508.0" y="124.0" width="14" height="8" rx="2" fill="#F1EBD9" />
+</g>
+</svg>
