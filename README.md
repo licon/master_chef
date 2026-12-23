@@ -52,7 +52,7 @@ cd backend
 python3 -m venv venv
 source venv/bin/activate
 pip install -e ".[dev]"
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload --reload-dir app --port 8000
 ```
 
 ### 3. 前端环境 (Node.js 20+)
