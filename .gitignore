@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+backend/venv/
+backend/.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Runtime Sandbox & Local SQLite Data
+backend/data/sandbox_tmp/
+backend/data/recipes/*
+!backend/data/recipes/.gitkeep
+!backend/data/presets/.gitkeep
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# OS & Editor
+.DS_Store
+.idea/
+.vscode/
