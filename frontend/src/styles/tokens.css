@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --kp-studio-bg: #FAF5EC;
+  --kp-paper: #F4EBDD;
+  --kp-paper-deep: #E8DBC5;
+  --kp-ink: #1B1412;
+  --kp-ink-soft: #5A473D;
+  --kp-ink-line: #C9B79C;
+  --kp-vermilion: #C63A1C;
+  --kp-vermilion-deep: #9B2A12;
+  --kp-chili-gold: #E2A326;
+  --kp-jade: #3F7A31;
+  --kp-cream: #FFF8EA;
+  --kp-stage-2: #2A1D17;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
