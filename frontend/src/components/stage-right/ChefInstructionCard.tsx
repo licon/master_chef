@@ -24,7 +24,7 @@ export function ChefInstructionCard({ outline, step }: ChefInstructionCardProps)
           等待开火掌勺
         </h2>
         <p className="text-[15px] text-ink-soft leading-[1.7]">
-          在左侧输入任意想学的菜肴，主厨 Agent 将为你拆解工序、绘制分层矢量食材，并生成可逐帧操控的交互式灶台手账。
+          在左侧输入任意想学的菜肴，AI 主厨将为你拆解工序、绘制食材画面，并生成可交互的灶台烹饪手账。
         </p>
       </div>
     );

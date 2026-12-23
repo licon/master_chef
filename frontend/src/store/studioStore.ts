@@ -209,7 +209,7 @@ function reduceSseEvent(state: StudioState, envelope: SSEEnvelope): StudioState 
           outline: {
             title: "正在规划菜谱工序...",
             subtitle: payload.prompt ?? "",
-            cuisineTag: "AI 主厨编排中",
+            cuisineTag: "AI 主厨定制中",
             totalTimeLabel: "计算中",
             ingredients: [],
             steps: [],
@@ -259,7 +259,7 @@ function reduceSseEvent(state: StudioState, envelope: SSEEnvelope): StudioState 
         globalNode === "recipe_planner" && payload.stepCount
           ? `共拆解 ${payload.stepCount} 步核心工序`
           : globalNode === "finalizer" && payload.totalSteps !== undefined
-            ? `已归档 ${payload.readySteps ?? 0} / ${payload.totalSteps} 步矢量资产`
+            ? `已完成 ${payload.readySteps ?? 0} / ${payload.totalSteps} 步烹饪画面`
             : state.nodeTraces[globalNode].detail;
 
       return {

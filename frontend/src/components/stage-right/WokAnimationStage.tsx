@@ -60,21 +60,21 @@ const HEAT_META: Record<
 function formatGeneratingHint(stepIndex: number, trace?: StepSandboxTrace): string {
   const num = String(stepIndex).padStart(2, "0");
   if (!trace) {
-    return `正在等候第 ${num} 步进入 Python 矢量沙箱...`;
+    return `正在准备第 ${num} 步烹饪画面...`;
   }
   switch (trace.status) {
     case "planning":
-      return `正在规划第 ${num} 步视觉图层与动作分镜...`;
+      return `正在构思第 ${num} 步烹饪动作与食材摆盘...`;
     case "coding":
-      return `正在编写第 ${num} 步 Python drawsvg 矢量脚本...`;
+      return `正在绘制第 ${num} 步食材与厨具细节...`;
     case "running_sandbox":
-      return `正在受限沙箱执行第 ${num} 步矢量脚本 (第 ${trace.attempt} 次)...`;
+      return `正在合成第 ${num} 步交互式烹饪动画...`;
     case "retrying":
-      return `第 ${num} 步沙箱捕获异常，正在自愈修复重试 (第 ${trace.attempt} 次)...`;
+      return `正在精修第 ${num} 步动画细节...`;
     case "failed":
-      return `第 ${num} 步矢量生成遇到问题，可在左侧点击断点续生`;
+      return `第 ${num} 步画面暂未完成，可在左侧点击继续生成`;
     default:
-      return `正在生成第 ${num} 步分层矢量场景...`;
+      return `正在制作第 ${num} 步烹饪场景...`;
   }
 }
 
@@ -256,7 +256,7 @@ export function WokAnimationStage({
                   ) : (
                     <>
                       <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                      <span>{isLoadingSvg ? "正在挂载分层矢量图层..." : "Python 沙箱实时绘图中"}</span>
+                      <span>{isLoadingSvg ? "正在加载灶台场景..." : "AI 主厨实时绘制中"}</span>
                     </>
                   )}
                 </div>
@@ -314,7 +314,7 @@ export function WokAnimationStage({
         ) : !svgUrl && !isLoadingSvg ? (
           <div className="px-4 py-1.5 rounded-full bg-stage-surface/85 border border-cream/15 text-xs text-cream/75 inline-flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-chili-gold" aria-hidden="true" />
-            <span>首步沙箱完成后即刻解锁画布点击交互</span>
+            <span>首步画面就绪后即可点击锅具开启交互</span>
           </div>
         ) : null}
       </div>

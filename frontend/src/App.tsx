@@ -193,7 +193,7 @@ export function App() {
 
     void streamRecipeResume(
       activeRecipeId,
-      { retryFallbackSteps: true },
+      { retryFallbackSteps: false },
       {
         onEvent: handleSseEvent,
         onError: (err) => {

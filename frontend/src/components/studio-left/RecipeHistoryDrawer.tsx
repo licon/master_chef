@@ -11,7 +11,7 @@ export interface RecipeHistoryDrawerProps {
 
 const STATUS_DOT: Record<RecipeBuildStatus, string> = {
   completed: "bg-jade",
-  partial_completed: "bg-chili-gold",
+  partial_completed: "bg-jade",
   generating: "bg-chili-gold animate-pulse",
   failed: "bg-vermilion",
 };
@@ -37,7 +37,7 @@ export function RecipeHistoryDrawer({
       >
         <span className="inline-flex items-center gap-1.5">
           <BookOpen className="w-3.5 h-3.5 text-vermilion" aria-hidden="true" />
-          <span>预置标杆与历史手账 ({items.length})</span>
+          <span>精选示例与历史手账 ({items.length})</span>
         </span>
         {isExpanded ? (
           <ChevronDown className="w-4 h-4" aria-hidden="true" />
@@ -78,7 +78,7 @@ export function RecipeHistoryDrawer({
                       <span className="truncate text-ink">{item.title}</span>
                       {item.isPreset ? (
                         <span className="px-1.5 py-0.2 rounded bg-vermilion text-cream text-[10px] font-serif-cn font-bold shrink-0">
-                          标杆
+                          精选
                         </span>
                       ) : null}
                     </div>

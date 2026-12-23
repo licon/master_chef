@@ -2,11 +2,11 @@ import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Check,
-  Cpu,
   Flame,
-  Link2,
   PanelLeftClose,
   PanelLeftOpen,
+  Share2,
+  Sparkles,
   X,
 } from "lucide-react";
 import type { MobileStudioTab } from "../../store/studioStore";
@@ -44,8 +44,11 @@ export function StudioSplitLayout({
 }: StudioSplitLayoutProps) {
   const [copiedLink, setCopiedLink] = useState(false);
 
+  const canShareRecipe = Boolean(recipeId && totalStepCount > 0 && !isGenerating);
+  const shareTargetName = recipeTitle?.trim() || "这道菜";
+
   const handleCopyShareLink = async () => {
-    if (!recipeId) return;
+    if (!recipeId || !canShareRecipe) return;
     const shareUrl = `${window.location.origin}/recipes/${encodeURIComponent(recipeId)}`;
     try {
       await navigator.clipboard.writeText(shareUrl);
@@ -77,28 +80,6 @@ export function StudioSplitLayout({
               {recipeTitle}
             </span>
           ) : null}
-
-          {recipeId ? (
-            <button
-              type="button"
-              onClick={handleCopyShareLink}
-              aria-label="复制当前菜谱分享链接"
-              title={`/recipes/${recipeId}`}
-              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-ink-line bg-paper hover:bg-paper-deep text-[11px] text-ink-soft transition-colors shrink-0"
-            >
-              {copiedLink ? (
-                <>
-                  <Check className="w-3 h-3 text-jade" aria-hidden="true" />
-                  <span className="text-jade font-medium">已复制链接</span>
-                </>
-              ) : (
-                <>
-                  <Link2 className="w-3 h-3" aria-hidden="true" />
-                  <span className="font-mono truncate max-w-[155px]">/recipes/{recipeId}</span>
-                </>
-              )}
-            </button>
-          ) : null}
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -106,9 +87,34 @@ export function StudioSplitLayout({
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-chili-gold/15 border border-chili-gold/45 text-xs text-ink font-medium tabular-nums">
               <span className="w-2 h-2 rounded-full bg-chili-gold animate-pulse" />
               <span>
-                编排中 {totalStepCount > 0 ? `${readyStepCount}/${totalStepCount}` : ""}
+                制作中 {totalStepCount > 0 ? `${readyStepCount}/${totalStepCount}` : ""}
               </span>
             </span>
+          ) : null}
+
+          {canShareRecipe ? (
+            <button
+              type="button"
+              onClick={handleCopyShareLink}
+              aria-label={`分享「${shareTargetName}」烹饪教程`}
+              title={`复制「${shareTargetName}」的专属烹饪手账链接`}
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-btn border border-ink-line bg-paper hover:bg-paper-deep text-xs text-ink transition-colors shrink-0 max-w-[180px] sm:max-w-[230px]"
+            >
+              {copiedLink ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-jade shrink-0" aria-hidden="true" />
+                  <span className="text-jade font-medium truncate">
+                    已复制「{shareTargetName}」链接
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Share2 className="w-3.5 h-3.5 text-vermilion shrink-0" aria-hidden="true" />
+                  <span className="hidden sm:inline truncate">分享这道菜</span>
+                  <span className="sm:hidden">分享本菜</span>
+                </>
+              )}
+            </button>
           ) : null}
 
           {/* Tablet (768px ~ 1279px) Slide-Over Drawer Trigger */}
@@ -173,8 +179,8 @@ export function StudioSplitLayout({
               : "border-transparent text-ink-soft"
           }`}
         >
-          <Cpu className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>AI 生成过程</span>
+          <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>菜谱工坊</span>
           {isGenerating && totalStepCount > 0 ? (
             <span className="px-1.5 py-0.2 rounded-full bg-chili-gold/20 text-[10px] text-ink tabular-nums">
               {readyStepCount}/{totalStepCount}
@@ -218,7 +224,7 @@ export function StudioSplitLayout({
               >
                 <div className="h-12 px-4 border-b border-ink-line flex items-center justify-between shrink-0">
                   <span className="font-serif-cn font-bold text-sm text-ink">
-                    AI 主厨工坊 · LangGraph 轨迹
+                    AI 主厨工坊
                   </span>
                   <button
                     type="button"
