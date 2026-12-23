@@ -17,6 +17,27 @@
   --kp-stage-2: #2A1D17;
 }
 
+body {
+  background-color: var(--kp-paper);
+  /* Subtle non-bitmap warm paper grain texture */
+  background-image: radial-gradient(rgba(90, 71, 61, 0.065) 1px, transparent 0);
+  background-size: 20px 20px;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Warm restrained scrollbars for left trace stream and code drawers */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--kp-ink-line) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
 }

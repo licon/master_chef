@@ -1,0 +1,386 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import test from "node:test";
+
+import { parseRecipeIdFromPathname } from "../src/hooks/useRecipeRouter";
+import { normalizeManifestStepAssets } from "../src/services/api";
+import { parseSseFrame } from "../src/services/sseClient";
+import { INITIAL_STUDIO_STATE, studioReducer } from "../src/store/studioStore";
+import type { RecipeManifest } from "../src/types/recipe";
+import { SvgSecurityError, parseAndSanitizeSvgScene } from "../src/utils/svgSceneParser";
+import { sampleTrackAtProgress } from "../src/utils/timelineInterpolator";
+
+/**
+ * Minimal self-contained XML Element/Document adapter for Node `node:test` verification
+ * of `parseAndSanitizeSvgScene` without requiring external `jsdom` dependencies.
+ */
+interface MiniAttr {
+  name: string;
+  localName: string;
+  value: string;
+}
+
+class MiniXmlElement {
+  tagName: string;
+  localName: string;
+  attributes: MiniAttr[] = [];
+  children: MiniXmlElement[] = [];
+  textContent = "";
+
+  constructor(tagName: string) {
+    this.tagName = tagName;
+    this.localName = tagName.split(":").pop() ?? tagName;
+  }
+
+  getAttribute(name: string): string | null {
+    const found = this.attributes.find((a) => a.name === name || a.localName === name);
+    return found ? found.value : null;
+  }
+
+  querySelector(selector: string): MiniXmlElement | null {
+    const target = selector.toLowerCase();
+    if (this.localName.toLowerCase() === target) return this;
+    for (const child of this.children) {
+      const hit = child.querySelector(target);
+      if (hit) return hit;
+    }
+    return null;
+  }
+}
+
+function createNodeXmlDomParser(): {
+  parseFromString(str: string, type: DOMParserSupportedType): Document;
+} {
+  return {
+    parseFromString(xmlInput: string): Document {
+      const cleaned = xmlInput
+        .replace(/<\?xml[\s\S]*?\?>/gi, "")
+        .replace(/<!--[\s\S]*?-->/g, "")
+        .trim();
+
+      const rootHolder = new MiniXmlElement("__doc__");
+      const stack: MiniXmlElement[] = [rootHolder];
+      const tokenRe = /<\/?([A-Za-z_][\w:.-]*)([^>]*?)(\/?)>|([^<]+)/g;
+      let match: RegExpExecArray | null;
+      let malformed = false;
+
+      while ((match = tokenRe.exec(cleaned)) !== null) {
+        const [rawToken, tagName, attrChunk, selfClosingSlash, textNode] = match;
+        if (textNode !== undefined) {
+          if (textNode.trim()) {
+            stack[stack.length - 1].textContent += textNode;
+          }
+          continue;
+        }
+        if (rawToken.startsWith("</")) {
+          if (stack.length <= 1 || stack[stack.length - 1].tagName !== tagName) {
+            malformed = true;
+            break;
+          }
+          stack.pop();
+          continue;
+        }
+
+        const elem = new MiniXmlElement(tagName);
+        const attrRe = /([A-Za-z_:][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+        let attrMatch: RegExpExecArray | null;
+        while ((attrMatch = attrRe.exec(attrChunk)) !== null) {
+          const name = attrMatch[1];
+          const value = attrMatch[2] ?? attrMatch[3] ?? "";
+          elem.attributes.push({
+            name,
+            localName: name.split(":").pop() ?? name,
+            value,
+          });
+        }
+
+        stack[stack.length - 1].children.push(elem);
+        if (!selfClosingSlash) {
+          stack.push(elem);
+        }
+      }
+
+      if (malformed || stack.length !== 1 || rootHolder.children.length !== 1) {
+        const errElem = new MiniXmlElement("parsererror");
+        errElem.textContent = "Malformed XML structure";
+        return {
+          documentElement: errElem,
+          querySelector: (sel: string) => (sel === "parsererror" ? errElem : null),
+        } as unknown as Document;
+      }
+
+      const rootElem = rootHolder.children[0];
+      return {
+        documentElement: rootElem,
+        querySelector: (sel: string) => rootElem.querySelector(sel),
+      } as unknown as Document;
+    },
+  };
+}
+
+const PRESET_DIR = fs.existsSync(
+  path.resolve(process.cwd(), "backend/data/presets/rcp_preset_gongbaojiding"),
+)
+  ? path.resolve(process.cwd(), "backend/data/presets/rcp_preset_gongbaojiding")
+  : path.resolve(process.cwd(), "../backend/data/presets/rcp_preset_gongbaojiding");
+
+test("parseRecipeIdFromPathname extracts valid /recipes/:id permalinks", () => {
+  assert.equal(
+    parseRecipeIdFromPathname("/recipes/rcp_preset_gongbaojiding"),
+    "rcp_preset_gongbaojiding",
+  );
+  assert.equal(
+    parseRecipeIdFromPathname("/recipes/rcp_20261223_a1b2c3d4/"),
+    "rcp_20261223_a1b2c3d4",
+  );
+  assert.equal(parseRecipeIdFromPathname("/"), null);
+  assert.equal(parseRecipeIdFromPathname("/recipes/bad/nested"), null);
+});
+
+test("parseSseFrame handles standard SSE envelopes and ignores heartbeat ping comments", () => {
+  assert.equal(parseSseFrame(": ping - 2026-12-23T12:00:00Z"), null);
+
+  const frame = [
+    "event: session_created",
+    'data: {"event":"session_created","recipeId":"rcp_test_01","timestamp":"2026-12-23T12:00:00Z","payload":{"recipeId":"rcp_test_01"}}',
+  ].join("\n");
+
+  const parsed = parseSseFrame(frame);
+  assert.ok(parsed);
+  assert.equal(parsed.event, "session_created");
+  assert.equal(parsed.recipeId, "rcp_test_01");
+});
+
+test("sampleTrackAtProgress interpolates multi-keyframe tracks and holds terminal states", () => {
+  const track = {
+    layerId: "layer_hotspot_bowl",
+    ease: "linear" as const,
+    keyframes: [
+      { at: 0.0, x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 },
+      { at: 0.4, x: -160, y: 120, rotate: -40, scale: 0.9, opacity: 1 },
+      { at: 0.6, x: -160, y: 130, rotate: -50, scale: 0.8, opacity: 0 },
+    ],
+  };
+
+  const start = sampleTrackAtProgress(track, 0);
+  assert.equal(start.x, 0);
+  assert.equal(start.opacity, 1);
+
+  const mid = sampleTrackAtProgress(track, 0.2);
+  assert.ok(Math.abs(mid.x - -80) < 1e-6);
+  assert.ok(Math.abs(mid.y - 60) < 1e-6);
+  assert.ok(Math.abs(mid.rotate - -20) < 1e-6);
+
+  // Beyond last keyframe `at = 0.6`, values must hold terminal keyframe cleanly
+  const held = sampleTrackAtProgress(track, 0.95);
+  assert.equal(held.x, -160);
+  assert.equal(held.y, 130);
+  assert.equal(held.opacity, 0);
+});
+
+test("parseAndSanitizeSvgScene parses all 7 Kung Pao Chicken preset SVGs, scopes <defs>, and blocks XSS", () => {
+  const parser = createNodeXmlDomParser();
+  const manifestRaw = fs.readFileSync(path.join(PRESET_DIR, "manifest.json"), "utf-8");
+  const manifest = normalizeManifestStepAssets(JSON.parse(manifestRaw) as RecipeManifest);
+
+  assert.equal(manifest.outline.steps.length, 7);
+
+  for (let stepIdx = 1; stepIdx <= 7; stepIdx += 1) {
+    const svgFile = path.join(PRESET_DIR, `step_0${stepIdx}.svg`);
+    const rawSvg = fs.readFileSync(svgFile, "utf-8");
+    const scope = `preset_s0${stepIdx}`;
+    const parsed = parseAndSanitizeSvgScene(rawSvg, scope, parser);
+
+    assert.equal(parsed.viewBox, "0 0 640 460");
+
+    const bundle = manifest.stepAssets[stepIdx];
+    assert.ok(bundle, `Missing step asset bundle for step ${stepIdx}`);
+
+    // Confirm hotspot, tracks, and ambient layers all match extracted `layer_*` IDs
+    assert.ok(parsed.layerIds.has(bundle.timeline.hotspot.targetLayerId));
+    for (const track of bundle.timeline.tracks) {
+      assert.ok(parsed.layerIds.has(track.layerId));
+    }
+    for (const amb of bundle.timeline.ambientLayers) {
+      assert.ok(parsed.layerIds.has(amb.layerId));
+    }
+
+    // Confirm `<defs>` gradient ID `d0` is scoped to `preset_s0X_d0` and url(#...) matches
+    const defsNode = parsed.children.find((c) => c.tag === "defs");
+    assert.ok(defsNode && defsNode.children.length > 0);
+    assert.equal(defsNode.children[0].attrs.id, `${scope}_d0`);
+
+    const glowRect = parsed.children.find(
+      (c) => c.tag === "rect" && String(c.attrs.fill ?? "").startsWith("url("),
+    );
+    assert.ok(glowRect);
+    assert.equal(glowRect.attrs.fill, `url(#${scope}_d0)`);
+  }
+
+  // Verify security blocks against XSS / script / inline event / external href
+  assert.throws(
+    () =>
+      parseAndSanitizeSvgScene(
+        '<svg viewBox="0 0 640 460"><script>alert(1)</script></svg>',
+        "sec",
+        parser,
+      ),
+    SvgSecurityError,
+  );
+  assert.throws(
+    () =>
+      parseAndSanitizeSvgScene(
+        '<svg viewBox="0 0 640 460"><g id="layer_a" onclick="alert(1)"/></svg>',
+        "sec",
+        parser,
+      ),
+    SvgSecurityError,
+  );
+  assert.throws(
+    () =>
+      parseAndSanitizeSvgScene(
+        '<svg viewBox="0 0 640 460"><use href="https://evil.example/payload.svg#x"/></svg>',
+        "sec",
+        parser,
+      ),
+    SvgSecurityError,
+  );
+});
+
+test("studioReducer enforces Progressive Play (TTFI) without interrupting active playback", () => {
+  let state = studioReducer(INITIAL_STUDIO_STATE, {
+    type: "GENERATION_START",
+    prompt: "新手零失败番茄炒蛋",
+  });
+  assert.equal(state.isGenerating, true);
+
+  state = studioReducer(state, {
+    type: "SSE_EVENT_RECEIVED",
+    envelope: {
+      event: "session_created",
+      recipeId: "rcp_test_ttfi",
+      timestamp: "2026-12-23T12:00:00Z",
+      payload: { recipeId: "rcp_test_ttfi", prompt: "新手零失败番茄炒蛋" },
+    },
+  });
+  assert.equal(state.stepPhase, "generating");
+  assert.equal(state.currentStepIndex, 1);
+
+  state = studioReducer(state, {
+    type: "SSE_EVENT_RECEIVED",
+    envelope: {
+      event: "recipe_outline_ready",
+      recipeId: "rcp_test_ttfi",
+      timestamp: "2026-12-23T12:00:02Z",
+      payload: {
+        outline: {
+          title: "番茄炒蛋",
+          subtitle: "滑嫩多汁",
+          cuisineTag: "国民家常",
+          totalTimeLabel: "约 8 分钟",
+          ingredients: [{ id: "ing_01", name: "鸡蛋", amount: "3个", group: "main" }],
+          steps: [
+            {
+              stepIndex: 1,
+              actionBadge: "打",
+              title: "蛋液打散",
+              summary: "加少许盐打匀",
+              keyPoints: [],
+              chefTip: "",
+              heatLevel: "none",
+              durationLabel: "1 分钟",
+              interactionIntent: "点击蛋抽搅打",
+            },
+            {
+              stepIndex: 2,
+              actionBadge: "炒",
+              title: "热油滑蛋",
+              summary: "大火澎起盛出",
+              keyPoints: [],
+              chefTip: "",
+              heatLevel: "high",
+              durationLabel: "30 秒",
+              interactionIntent: "点击蛋碗入锅",
+            },
+          ],
+        },
+      },
+    },
+  });
+  assert.equal(state.stepPhase, "generating");
+  assert.ok(state.stepTraces[1]);
+  assert.ok(state.stepTraces[2]);
+
+  const dummyTimeline = {
+    stepIndex: 1,
+    canvasWidth: 640,
+    canvasHeight: 460,
+    defaultDurationSec: 3.2,
+    ambientLayers: [],
+    hotspot: {
+      targetLayerId: "layer_bowl",
+      label: "点击蛋抽搅打",
+      anchor: { x: 320, y: 240, radius: 44 },
+      highlightColor: "#E2A326",
+    },
+    tracks: [
+      {
+        layerId: "layer_bowl",
+        ease: "easeInOut",
+        keyframes: [
+          { at: 0, x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 },
+          { at: 1, x: 10, y: 0, rotate: 5, scale: 1, opacity: 1 },
+        ],
+      },
+    ],
+  };
+
+  // Step 1 asset arrives -> MUST unlock Stage immediately to `awaiting_action`!
+  state = studioReducer(state, {
+    type: "SSE_EVENT_RECEIVED",
+    envelope: {
+      event: "step_asset_ready",
+      recipeId: "rcp_test_ttfi",
+      timestamp: "2026-12-23T12:00:08Z",
+      payload: {
+        stepIndex: 1,
+        svgUrl: "/static/recipes/rcp_test_ttfi/step_01.svg",
+        timeline: dummyTimeline,
+        pythonCode: "import drawsvg as draw",
+        executionMs: 360,
+        retryCount: 0,
+      },
+    },
+  });
+  assert.equal(state.stepPhase, "awaiting_action");
+
+  // User starts playing Step 1 while Step 2 finishes in the background
+  state = studioReducer(state, { type: "TRIGGER_HOTSPOT" });
+  assert.equal(state.stepPhase, "playing");
+
+  state = studioReducer(state, {
+    type: "SSE_EVENT_RECEIVED",
+    envelope: {
+      event: "step_asset_ready",
+      recipeId: "rcp_test_ttfi",
+      timestamp: "2026-12-23T12:00:11Z",
+      payload: {
+        stepIndex: 2,
+        svgUrl: "/static/recipes/rcp_test_ttfi/step_02.svg",
+        timeline: { ...dummyTimeline, stepIndex: 2 },
+        pythonCode: "import drawsvg as draw",
+        executionMs: 410,
+        retryCount: 1,
+      },
+    },
+  });
+  // Step 1 active playback MUST NOT be disrupted!
+  assert.equal(state.stepPhase, "playing");
+  assert.ok(state.activeRecipe?.stepAssets[2]);
+
+  // Step 1 finishes playing -> marked completed
+  state = studioReducer(state, { type: "STEP_PLAYBACK_COMPLETED" });
+  assert.equal(state.stepPhase, "completed");
+  assert.equal(state.completedStepIndices[1], true);
+});

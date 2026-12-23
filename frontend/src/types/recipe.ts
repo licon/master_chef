@@ -1,12 +1,19 @@
 /**
- * Recipe outline, ingredients, visual spec, and persisted manifest contracts.
+ * Recipe outline, ingredients, visual spec, scene sub-plan, and persisted manifest contracts.
  * Strictly aligned with `backend/app/schemas/recipe.py`.
  */
 
-import type { StepTimeline } from "./timeline";
+import type {
+  AmbientLayerLoop,
+  LayerKeyframe,
+  StepHotspot,
+  StepTimeline,
+  TrackEasing,
+} from "./timeline";
 
 export type HeatLevel = "none" | "low" | "medium" | "high";
 export type IngredientGroupType = "main" | "side" | "sauce";
+export type PlannedLayerRole = "vessel" | "ambient" | "hotspot_target" | "animated_prop";
 export type RecipeBuildStatus = "generating" | "completed" | "partial_completed" | "failed";
 
 export interface IngredientItem {
@@ -46,13 +53,40 @@ export interface VisualSpec {
   sharedLayerConventions: string[];
 }
 
+export interface PlannedLayerSpec {
+  layerId: string;
+  role: PlannedLayerRole;
+  visualElements: string;
+  primaryColors: string[];
+  restCenter: [number, number];
+}
+
+export interface PlannedMotionBeat {
+  layerId: string;
+  ease: TrackEasing;
+  keyframes: LayerKeyframe[];
+}
+
+export interface StepScenePlan {
+  stepIndex: number;
+  sceneOverview: string;
+  staticBackdropNotes: string;
+  layers: PlannedLayerSpec[];
+  hotspot: StepHotspot;
+  ambientLayers: AmbientLayerLoop[];
+  motionBeats: PlannedMotionBeat[];
+  defaultDurationSec: number;
+}
+
 export interface StepAssetBundle {
   stepIndex: number;
   svgUrl: string;
   timeline: StepTimeline;
+  scenePlan?: StepScenePlan | null;
   pythonCode: string;
   executionMs: number;
   retryCount: number;
+  isFallback?: boolean;
 }
 
 export interface RecipeManifest {
