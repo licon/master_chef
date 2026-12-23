@@ -229,7 +229,6 @@ export function WokAnimationStage({
                       : { opacity: [0.55, 0.95, 0.55], scale: [0.99, 1.01, 0.99] }
                   }
                   transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-                  style={{ transformBox: "fill-box", transformOrigin: "center" }}
                 />
                 <ellipse
                   cx="320"

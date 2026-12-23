@@ -90,7 +90,6 @@ function AnimatedLayerGroup({
 
     innerContent = (
       <motion.g
-        style={{ transformBox: "fill-box", transformOrigin: "center" }}
         animate={animateTarget}
         transition={{
           duration: Math.max(ambient.periodSec, 0.3),
@@ -109,8 +108,6 @@ function AnimatedLayerGroup({
         animate={{ scale: isHotspotHovered ? 1.045 : 1 }}
         transition={{ duration: 0.18, ease: "easeOut" }}
         style={{
-          transformBox: "fill-box",
-          transformOrigin: "center",
           filter: isHotspotHovered
             ? "brightness(1.12) drop-shadow(0 0 8px rgba(226, 163, 38, 0.45))"
             : "none",
@@ -139,8 +136,10 @@ function AnimatedLayerGroup({
         rotate: track ? rotate : 0,
         scale: track ? scale : 1,
         opacity: track ? opacity : 1,
-        transformBox: "fill-box",
-        transformOrigin: "center",
+        // NOTE: Do NOT set `transformBox: "fill-box"` here. Framer Motion measures SVG
+        // `getBBox()` and writes an absolute user-space `transformOrigin` (e.g. "495px 132px");
+        // combined with `fill-box` that origin gets offset by the bbox again, so rotate/scale
+        // pivots far away and the layer drifts off-canvas.
       }}
     >
       {innerContent}

@@ -62,7 +62,6 @@ export function HotspotOverlay({
               fill="none"
               stroke={ringColor}
               strokeWidth={2}
-              style={{ transformBox: "fill-box", transformOrigin: "center" }}
               animate={{
                 scale: [1, 1.34],
                 opacity: [0.7, 0],
@@ -84,7 +83,6 @@ export function HotspotOverlay({
             stroke={ringColor}
             strokeWidth={isHovered ? 3 : 2.4}
             strokeDasharray={reducedMotion ? "6 4" : undefined}
-            style={{ transformBox: "fill-box", transformOrigin: "center" }}
             animate={
               reducedMotion
                 ? { scale: isHovered ? 1.05 : 1, opacity: 1 }
