@@ -14,6 +14,7 @@ from app.agent.checkpointer import CheckpointerManager
 from app.agent.graph import build_recipe_graph
 from app.api.routes import generate, recipes
 from app.config import settings
+from app.logging_config import configure_app_logging
 from app.storage.database import init_database
 from app.storage.presets_seed import seed_builtin_presets
 from app.storage.repository import RecipeRepository
@@ -48,6 +49,7 @@ async def ensure_app_services(app: FastAPI) -> tuple[Any, RecipeRepository]:
         settings.recipes_dir.mkdir(parents=True, exist_ok=True)
         settings.presets_dir.mkdir(parents=True, exist_ok=True)
         settings.sandbox_tmp_dir.mkdir(parents=True, exist_ok=True)
+        configure_app_logging()
 
         await init_database(settings.sqlite_db_path)
         await seed_builtin_presets(settings.presets_dir, settings.sqlite_db_path)
@@ -113,6 +115,7 @@ def create_app() -> FastAPI:
 
     settings.recipes_dir.mkdir(parents=True, exist_ok=True)
     settings.presets_dir.mkdir(parents=True, exist_ok=True)
+    configure_app_logging()
 
     app.mount(
         "/static/recipes",

@@ -209,6 +209,7 @@ async def step_planner_node(state: StepWorkerState) -> dict[str, Any]:
                 return {"reused_bundle": existing_bundle}
 
     started = time.perf_counter()
+    logger.info("[%s] Step %02d step_planner started", recipe_id, step_index)
     await runtime.emit(
         "node_status",
         {
@@ -245,6 +246,15 @@ async def step_planner_node(state: StepWorkerState) -> dict[str, Any]:
         scene_plan = build_default_scene_plan(step_spec, visual_spec)
 
     duration_ms = int((time.perf_counter() - started) * 1000)
+    logger.info(
+        "[%s] Step %02d step_planner completed in %dms (fallback=%s, layers=%d, hotspot=%s)",
+        recipe_id,
+        step_index,
+        duration_ms,
+        is_fallback_plan,
+        len(scene_plan.layers),
+        scene_plan.hotspot.target_layer_id,
+    )
     status_payload: dict[str, Any] = {
         "node": "step_planner",
         "stepIndex": step_index,
@@ -287,9 +297,12 @@ async def step_coder_node(state: StepWorkerState) -> dict[str, Any]:
     scene_plan = state.get("scene_plan") or build_default_scene_plan(step_spec, visual_spec)
     step_index = step_spec.step_index
     next_attempt = int(state.get("attempt", 0)) + 1
+    max_attempts = int(state.get("max_attempts", 1 + settings.sandbox_max_retries))
+    prev_code = state.get("current_code", "")
     runtime = get_runtime(recipe_id)
 
-    if next_attempt == 1:
+    use_repair_prompt = next_attempt > 1 and bool(prev_code.strip())
+    if not use_repair_prompt:
         user_prompt = build_step_coder_user_prompt(
             state["worker_recipe_title"],
             step_spec,
@@ -302,23 +315,68 @@ async def step_coder_node(state: StepWorkerState) -> dict[str, Any]:
             step_spec,
             visual_spec,
             scene_plan,
-            state.get("current_code", ""),
+            prev_code,
             state.get("last_error_stage") or "unknown",
             state.get("last_error") or "Validation failed",
             next_attempt,
         )
 
+    logger.info(
+        "[%s] Step %02d step_coder attempt %d/%d waiting/starting (mode=%s, prev_stage=%s)",
+        recipe_id,
+        step_index,
+        next_attempt,
+        max_attempts,
+        "repair" if use_repair_prompt else "initial",
+        state.get("last_error_stage") or "none",
+    )
+    started = time.perf_counter()
     try:
         async with runtime.limiter.slot(step_index):
+            slot_acquired_ms = int((time.perf_counter() - started) * 1000)
+            llm_started = time.perf_counter()
+            logger.info(
+                "[%s] Step %02d step_coder attempt %d/%d invoking Coder LLM (queue_wait=%dms)",
+                recipe_id,
+                step_index,
+                next_attempt,
+                max_attempts,
+                slot_acquired_ms,
+            )
             python_code = await runtime.invoke_coder(STEP_CODER_SYSTEM_PROMPT, user_prompt)
     except _RECOVERABLE_STEP_PLAN_ERRORS as exc:
-        python_code = ""
+        elapsed_ms = int((time.perf_counter() - started) * 1000)
+        err_msg = (
+            f"Coder model invocation failed ({type(exc).__name__} after {elapsed_ms}ms): {exc}"
+        )
+        logger.warning(
+            "[%s] Step %02d step_coder attempt %d/%d failed after %dms (%s): %s",
+            recipe_id,
+            step_index,
+            next_attempt,
+            max_attempts,
+            elapsed_ms,
+            type(exc).__name__,
+            exc,
+            exc_info=True,
+        )
         return {
             "attempt": next_attempt,
-            "current_code": python_code,
+            "current_code": "",
             "last_error_stage": "llm_error",
-            "last_error": f"Coder model invocation failed: {exc}",
+            "last_error": err_msg,
         }
+
+    llm_elapsed_ms = int((time.perf_counter() - llm_started) * 1000)
+    logger.info(
+        "[%s] Step %02d step_coder attempt %d/%d generated %d chars in %dms",
+        recipe_id,
+        step_index,
+        next_attempt,
+        max_attempts,
+        len(python_code),
+        llm_elapsed_ms,
+    )
 
     await runtime.emit(
         "step_code_generated",
@@ -349,13 +407,24 @@ async def step_sandbox_exec_node(state: StepWorkerState) -> dict[str, Any]:
 
     if not python_code.strip():
         err_msg = state.get("last_error") or "Coder model returned empty Python script"
+        err_stage = state.get("last_error_stage") or "empty_code"
         will_retry = attempt < max_attempts
+        logger.warning(
+            "[%s] Step %02d attempt %d/%d skipped sandbox (%s, will_retry=%s): %s",
+            recipe_id,
+            step_index,
+            attempt,
+            max_attempts,
+            err_stage,
+            will_retry,
+            err_msg,
+        )
         await runtime.emit(
             "step_sandbox_error",
             {
                 "stepIndex": step_index,
                 "attempt": attempt,
-                "errorStage": state.get("last_error_stage") or "empty_code",
+                "errorStage": err_stage,
                 "error": err_msg,
                 "willRetry": will_retry,
                 "executionMs": 0,
@@ -365,7 +434,7 @@ async def step_sandbox_exec_node(state: StepWorkerState) -> dict[str, Any]:
             "validated_svg_path": None,
             "validated_timeline": None,
             "execution_ms": 0,
-            "last_error_stage": state.get("last_error_stage") or "empty_code",
+            "last_error_stage": err_stage,
             "last_error": err_msg,
         }
 
@@ -380,6 +449,14 @@ async def step_sandbox_exec_node(state: StepWorkerState) -> dict[str, Any]:
         )
 
     if result.success and result.svg_path is not None and result.timeline is not None:
+        logger.info(
+            "[%s] Step %02d sandbox validation succeeded on attempt %d/%d (%dms)",
+            recipe_id,
+            step_index,
+            attempt,
+            max_attempts,
+            result.execution_ms,
+        )
         return {
             "validated_svg_path": str(result.svg_path),
             "validated_timeline": result.timeline,
@@ -391,6 +468,17 @@ async def step_sandbox_exec_node(state: StepWorkerState) -> dict[str, Any]:
 
     will_retry = attempt < max_attempts
     concise_err = (result.stderr or "Unknown sandbox validation failure").strip()[-1500:]
+    logger.warning(
+        "[%s] Step %02d sandbox failed on attempt %d/%d (stage=%s, will_retry=%s, %dms): %s",
+        recipe_id,
+        step_index,
+        attempt,
+        max_attempts,
+        result.error_stage or "sandbox_error",
+        will_retry,
+        result.execution_ms,
+        concise_err[:400],
+    )
     await runtime.emit(
         "step_sandbox_error",
         {
@@ -446,6 +534,7 @@ async def step_fallback_node(state: StepWorkerState) -> dict[str, Any]:
         f"Step {step_index:02d} degraded to fallback template after {state.get('attempt', 1)} "
         f"attempts (last stage: {state.get('last_error_stage')})"
     )
+    logger.warning("[%s] %s", recipe_id, err_summary)
     return {
         "validated_svg_path": str(svg_path),
         "validated_timeline": timeline,

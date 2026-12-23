@@ -25,6 +25,9 @@ frontend/.vite/
 
 # Runtime Sandbox & Local SQLite Data
 backend/data/sandbox_tmp/
+backend/data/logs/
+data/logs/
+*.log
 backend/data/recipes/*
 !backend/data/recipes/.gitkeep
 !backend/data/presets/.gitkeep

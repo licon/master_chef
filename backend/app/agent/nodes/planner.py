@@ -1,5 +1,6 @@
 """Node 1: RecipePlanner — transforms one-sentence prompt into structured RecipeOutline."""
 
+import logging
 import time
 from datetime import UTC, datetime
 from typing import Any
@@ -8,6 +9,8 @@ from app.agent.prompts.templates import RECIPE_PLANNER_SYSTEM_PROMPT
 from app.agent.runtime import get_runtime
 from app.agent.state import RecipeGraphState
 from app.schemas.recipe import RecipeManifest, RecipeOutline
+
+logger = logging.getLogger(__name__)
 
 
 async def plan_recipe_node(state: RecipeGraphState) -> dict[str, Any]:
@@ -24,6 +27,7 @@ async def plan_recipe_node(state: RecipeGraphState) -> dict[str, Any]:
         return {"outline": existing_outline, "status": "generating"}
 
     started = time.perf_counter()
+    logger.info("[%s] recipe_planner started (prompt=%r)", recipe_id, state["source_prompt"])
     await runtime.emit(
         "node_status",
         {"node": "recipe_planner", "status": "started"},
@@ -50,6 +54,13 @@ async def plan_recipe_node(state: RecipeGraphState) -> dict[str, Any]:
     await runtime.repository.save_manifest(initial_manifest)
 
     duration_ms = int((time.perf_counter() - started) * 1000)
+    logger.info(
+        "[%s] recipe_planner completed in %dms (title=%r, steps=%d)",
+        recipe_id,
+        duration_ms,
+        outline.title,
+        len(outline.steps),
+    )
     await runtime.emit(
         "recipe_outline_ready",
         {"outline": outline.model_dump(by_alias=True)},

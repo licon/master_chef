@@ -10,8 +10,8 @@ from pydantic import ValidationError
 
 from app.agent.checkpointer import CheckpointerManager
 from app.agent.graph import build_recipe_graph
-from app.agent.llm import LLMConfigurationError, StructuredOutputParseError
-from app.agent.nodes.step_generator import step_planner_node
+from app.agent.llm import LLMConfigurationError, StructuredOutputParseError, invoke_coder_llm
+from app.agent.nodes.step_generator import step_coder_node, step_planner_node
 from app.agent.runtime import (
     AgentRuntime,
     DuplicateRecipeStreamError,
@@ -949,3 +949,101 @@ async def test_runtime_registry_blocks_concurrent_same_recipe_stream_and_returns
     finally:
         unregister_runtime("rcp_busy_01", active_rt)
         await ckpt.close()
+
+
+@pytest.mark.asyncio
+async def test_streaming_coder_and_llm_error_retry_prompt_and_file_logging(
+    tmp_path: Path,
+) -> None:
+    """Verify:
+    1. `invoke_coder_llm` streams via `astream` (tolerating empty reasoning chunks).
+    2. `step_coder_node` reuses initial prompt (not repair prompt) after `llm_error`.
+    3. `configure_app_logging` writes detailed diagnostics into the rotating log file.
+    """
+    from collections.abc import AsyncIterator
+    from types import SimpleNamespace
+
+    from app.logging_config import configure_app_logging
+
+    log_file = configure_app_logging(tmp_path / "logs" / "backend.log")
+
+    class FakeStreamingCoderLLM:
+        model_name = "fake-streaming-coder"
+
+        async def astream(self, _messages: Any) -> AsyncIterator[Any]:
+            # Simulate reasoning chunks (empty content) followed by streamed code chunks
+            yield SimpleNamespace(content="")
+            yield SimpleNamespace(content="```python\nimport drawsvg as draw\n")
+            yield SimpleNamespace(content="d = draw.Drawing(640, 460)\n```")
+
+    extracted = await invoke_coder_llm(FakeStreamingCoderLLM(), "sys", "usr")
+    assert "import drawsvg as draw" in extracted
+    assert "```" not in extracted
+
+    captured_prompts: list[str] = []
+
+    async def flaky_coder_invoker(_sys: str, user_prompt: str) -> str:
+        captured_prompts.append(user_prompt)
+        if len(captured_prompts) == 1:
+            raise TimeoutError("Request timed out.")
+        return "import drawsvg as draw\nd = draw.Drawing(640, 460)"
+
+    step_spec = RecipeStepSpec(
+        stepIndex=1,
+        actionBadge="炒",
+        title="热锅滑蛋",
+        summary="热锅温油滑炒蛋液。",
+        interactionIntent="点击蛋碗倒入锅中",
+    )
+    visual_spec = VisualSpec(vesselCenter=(320.0, 268.0), vesselRadius=150.0)
+
+    rt = AgentRuntime(
+        recipe_id="rcp_stream_retry",
+        repository=RecipeRepository(
+            tmp_path / "recipes",
+            tmp_path / "presets",
+            tmp_path / "chef.db",
+        ),
+        coder_invoker=flaky_coder_invoker,
+    )
+    tok = bind_current_runtime(rt)
+    try:
+        state_attempt_1 = await step_coder_node(
+            StepWorkerState(
+                worker_recipe_id="rcp_stream_retry",
+                worker_recipe_title="番茄炒蛋",
+                worker_step_spec=step_spec,
+                worker_visual_spec=visual_spec,
+                attempt=0,
+                max_attempts=3,
+            )
+        )
+        assert state_attempt_1["attempt"] == 1
+        assert state_attempt_1["last_error_stage"] == "llm_error"
+        assert state_attempt_1["current_code"] == ""
+
+        # Attempt 2 after llm_error (empty current_code) must use initial prompt, NOT repair prompt
+        state_attempt_2 = await step_coder_node(
+            StepWorkerState(
+                worker_recipe_id="rcp_stream_retry",
+                worker_recipe_title="番茄炒蛋",
+                worker_step_spec=step_spec,
+                worker_visual_spec=visual_spec,
+                attempt=1,
+                max_attempts=3,
+                current_code=state_attempt_1["current_code"],
+                last_error_stage=state_attempt_1["last_error_stage"],
+                last_error=state_attempt_1["last_error"],
+            )
+        )
+        assert state_attempt_2["attempt"] == 2
+        assert "import drawsvg as draw" in state_attempt_2["current_code"]
+        assert len(captured_prompts) == 2
+        assert "上一版失败的 Python 脚本" not in captured_prompts[1]
+    finally:
+        reset_current_runtime(tok)
+
+    log_contents = log_file.read_text(encoding="utf-8")
+    assert "LLM stream completed [coder_drawsvg" in log_contents
+    assert "step_coder attempt 1/3 failed" in log_contents
+    assert "TimeoutError" in log_contents

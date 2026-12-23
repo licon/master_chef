@@ -19,7 +19,11 @@ class Settings(BaseSettings):
     llm_base_url: str = "https://api.openai.com/v1"
     planner_model: str = "gpt-4o"
     coder_model: str = "gpt-4o"
-    llm_request_timeout_sec: int = 60
+    llm_request_timeout_sec: int = 180
+    llm_max_retries: int = 1
+
+    # Optional explicit log file path (defaults to <sqlite_db_path.parent>/logs/backend.log)
+    log_file_path: Path | None = None
 
     # Restricted Python subprocess sandbox limits
     sandbox_timeout_sec: int = 12

@@ -1,6 +1,7 @@
 """SSE endpoints for progressive LangGraph recipe generation and checkpoint breakpoint resume."""
 
 import asyncio
+import logging
 import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import suppress
@@ -23,6 +24,7 @@ from app.schemas.events import GenerateRecipeRequest, ResumeRecipeRequest, SSEEn
 from app.storage.repository import InvalidRecipeIdError, RecipeRepository, validate_recipe_id
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 def _create_runtime(
@@ -91,6 +93,11 @@ async def generate_recipe_stream(
     async def _run_generation() -> None:
         ctx_token = bind_current_runtime(runtime)
         try:
+            logger.info(
+                "[%s] Starting recipe generation stream (prompt=%r)",
+                recipe_id,
+                payload.prompt,
+            )
             await runtime.emit(
                 "session_created",
                 {"recipeId": recipe_id, "prompt": payload.prompt, "resumed": False},
@@ -112,6 +119,13 @@ async def generate_recipe_stream(
             ready_steps = len(manifest.step_assets) if manifest else 0
             total_steps = len(manifest.outline.steps) if manifest else 0
             final_status = manifest.status if manifest else str(final_state.get("status", "failed"))
+            logger.info(
+                "[%s] Recipe generation finished (status=%s, ready_steps=%d/%d)",
+                recipe_id,
+                final_status,
+                ready_steps,
+                total_steps,
+            )
 
             if final_status == "failed" and total_steps == 0:
                 await runtime.emit(
@@ -136,6 +150,12 @@ async def generate_recipe_stream(
         except asyncio.CancelledError:
             raise
         except Exception as exc:
+            logger.exception(
+                "[%s] Recipe generation failed (%s): %s",
+                recipe_id,
+                type(exc).__name__,
+                exc,
+            )
             with suppress(Exception):
                 await repository.finalize_manifest(recipe_id, "failed")
             await runtime.emit(
@@ -201,6 +221,12 @@ async def resume_recipe_stream(
         ctx_token = bind_current_runtime(runtime)
         try:
             pending_nodes = list(snapshot.next or ()) if snapshot else []
+            logger.info(
+                "[%s] Resuming recipe stream (pending_nodes=%s, retry_fallback=%s)",
+                recipe_id,
+                pending_nodes,
+                resume_opts.retry_fallback_steps,
+            )
             await runtime.emit(
                 "session_created",
                 {
@@ -297,6 +323,12 @@ async def resume_recipe_stream(
         except asyncio.CancelledError:
             raise
         except Exception as exc:
+            logger.exception(
+                "[%s] Recipe resume failed (%s): %s",
+                recipe_id,
+                type(exc).__name__,
+                exc,
+            )
             with suppress(Exception):
                 await repository.finalize_manifest(recipe_id, "failed")
             await runtime.emit(

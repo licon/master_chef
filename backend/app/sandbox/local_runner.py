@@ -103,7 +103,7 @@ sys.path[:] = [
 script_full_path = os.path.join(work_dir_real, script_name)
 with open(script_full_path, "r", encoding="utf-8") as _f:
     _script_source = _f.read()
-_compiled_code = compile(_script_source, script_name, "exec")
+_compiled_code = compile(_script_source, "generate_step.py", "exec")
 
 # 3. Install unremovable CPython runtime audit hook before user code executes
 _BLOCKED_EVENT_PREFIXES = (
@@ -183,7 +183,7 @@ def _sandbox_audit_hook(event: str, args: tuple) -> None:
 
 sys.addaudithook(_sandbox_audit_hook)
 
-_user_globals = {"__name__": "__main__", "__file__": script_name}
+_user_globals = {"__name__": "__main__", "__file__": "generate_step.py"}
 exec(_compiled_code, _user_globals)
 _enforce_rss_cap()
 """
@@ -262,7 +262,9 @@ class LocalSubprocessSandboxRunner(SandboxRunner):
             self._base_tmp_dir / recipe_id / f"step_{step_index:02d}_attempt_{attempt}"
         ).resolve()
         work_dir.mkdir(parents=True, exist_ok=True)
-        script_path = work_dir / "generate_step.py"
+        # Use a non-.py filename on disk so `uvicorn --reload` (WatchFiles PythonFilter)
+        # never mistakes transient sandbox scripts under `data/sandbox_tmp` for app code changes.
+        script_path = work_dir / "generate_step.code"
         script_path.write_text(python_code, encoding="utf-8")
 
         sanitized_env = {

@@ -1,5 +1,6 @@
 """Node 2: AssetDesigner — establishes cross-step palette and 640x460 coordinate anchors."""
 
+import logging
 import time
 from typing import Any
 
@@ -10,6 +11,8 @@ from app.agent.prompts.templates import (
 from app.agent.runtime import get_runtime
 from app.agent.state import RecipeGraphState
 from app.schemas.recipe import VisualSpec
+
+logger = logging.getLogger(__name__)
 
 _BASE_STUDIO_PALETTE: dict[str, str] = {
     "stage_ink": "#1B1412",
@@ -38,6 +41,7 @@ async def design_visual_assets_node(state: RecipeGraphState) -> dict[str, Any]:
         return {"visual_spec": existing_spec}
 
     started = time.perf_counter()
+    logger.info("[%s] asset_designer started", recipe_id)
     await runtime.emit(
         "node_status",
         {"node": "asset_designer", "status": "started"},
@@ -68,6 +72,13 @@ async def design_visual_assets_node(state: RecipeGraphState) -> dict[str, Any]:
     await runtime.repository.update_visual_spec(recipe_id, visual_spec)
 
     duration_ms = int((time.perf_counter() - started) * 1000)
+    logger.info(
+        "[%s] asset_designer completed in %dms (vessel=%s, colors=%d)",
+        recipe_id,
+        duration_ms,
+        visual_spec.primary_vessel,
+        len(visual_spec.color_palette),
+    )
     await runtime.emit(
         "visual_spec_ready",
         {"visualSpec": visual_spec.model_dump(by_alias=True)},
