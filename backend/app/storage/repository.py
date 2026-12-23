@@ -8,7 +8,13 @@ from typing import Literal
 
 from app.config import settings
 from app.sandbox.validator import sanitize_svg_file
-from app.schemas.recipe import RecipeManifest, RecipeSummary, StepAssetBundle, VisualSpec
+from app.schemas.recipe import (
+    GenerationMetrics,
+    RecipeManifest,
+    RecipeSummary,
+    StepAssetBundle,
+    VisualSpec,
+)
 from app.storage.database import query_recipe_summaries, upsert_recipe_index
 
 RECIPE_ID_PATTERN = re.compile(r"^[a-zA-Z0-9_-]{3,64}$")
@@ -109,7 +115,12 @@ class RecipeRepository:
         async with _get_recipe_lock(manifest.recipe_id):
             return await self._write_manifest_unlocked(manifest)
 
-    async def _write_manifest_unlocked(self, manifest: RecipeManifest) -> Path:
+    async def _write_manifest_unlocked(
+        self,
+        manifest: RecipeManifest,
+        *,
+        sync_index: bool = True,
+    ) -> Path:
         base_dir = self._presets_dir if manifest.is_preset else self._recipes_dir
         target_dir = base_dir / manifest.recipe_id
         target_dir.mkdir(parents=True, exist_ok=True)
@@ -120,7 +131,8 @@ class RecipeRepository:
             encoding="utf-8",
         )
         os.replace(tmp_path, manifest_path)
-        await upsert_recipe_index(self._db_path, manifest, manifest_path)
+        if sync_index:
+            await upsert_recipe_index(self._db_path, manifest, manifest_path)
         return manifest_path
 
     def persist_step_svg(
@@ -144,6 +156,7 @@ class RecipeRepository:
         self,
         recipe_id: str,
         visual_spec: VisualSpec,
+        metrics: GenerationMetrics | None = None,
     ) -> RecipeManifest | None:
         """Atomically attach `visual_spec` to an existing recipe manifest."""
         validate_recipe_id(recipe_id)
@@ -152,6 +165,8 @@ class RecipeRepository:
             if manifest is None:
                 return None
             manifest.visual_spec = visual_spec
+            if metrics is not None:
+                manifest.metrics = metrics
             await self._write_manifest_unlocked(manifest)
             return manifest
 
@@ -159,6 +174,7 @@ class RecipeRepository:
         self,
         recipe_id: str,
         step_bundle: StepAssetBundle,
+        metrics: GenerationMetrics | None = None,
     ) -> RecipeManifest | None:
         """Atomically insert or update a single ready step bundle in `manifest.json`."""
         validate_recipe_id(recipe_id)
@@ -167,7 +183,33 @@ class RecipeRepository:
             if manifest is None:
                 return None
             manifest.step_assets[step_bundle.step_index] = step_bundle
+            if metrics is not None:
+                manifest.metrics = metrics
             await self._write_manifest_unlocked(manifest)
+            return manifest
+
+    async def update_metrics(
+        self,
+        recipe_id: str,
+        metrics: GenerationMetrics,
+    ) -> RecipeManifest | None:
+        """Atomically persist monotonic elapsed duration & token usage into `manifest.json`."""
+        validate_recipe_id(recipe_id)
+        async with _get_recipe_lock(recipe_id):
+            manifest = await self.load_manifest(recipe_id)
+            if manifest is None:
+                return None
+            prev = manifest.metrics
+            if prev is not None and (
+                prev.llm_calls > metrics.llm_calls
+                or (
+                    prev.llm_calls == metrics.llm_calls and prev.total_tokens > metrics.total_tokens
+                )
+            ):
+                prev.elapsed_ms = max(prev.elapsed_ms, metrics.elapsed_ms)
+            else:
+                manifest.metrics = metrics
+            await self._write_manifest_unlocked(manifest, sync_index=False)
             return manifest
 
     async def finalize_manifest(
@@ -175,6 +217,7 @@ class RecipeRepository:
         recipe_id: str,
         status: Literal["generating", "completed", "partial_completed", "failed"],
         completed_steps: list[StepAssetBundle] | None = None,
+        metrics: GenerationMetrics | None = None,
     ) -> RecipeManifest | None:
         """Atomically merge final steps and update build status in `manifest.json` and SQLite."""
         validate_recipe_id(recipe_id)
@@ -186,5 +229,7 @@ class RecipeRepository:
                 for bundle in completed_steps:
                     manifest.step_assets[bundle.step_index] = bundle
             manifest.status = status
+            if metrics is not None:
+                manifest.metrics = metrics
             await self._write_manifest_unlocked(manifest)
             return manifest

@@ -1,6 +1,7 @@
+import { withBase } from "./basePath";
 import type { RecipeManifest, RecipeSummary, StepAssetBundle } from "../types/recipe";
 
-const API_BASE = "/api/v1/recipes";
+const API_BASE = withBase("/api/v1/recipes");
 
 const svgMarkupCache = new Map<string, string>();
 const inflightSvgRequests = new Map<string, Promise<string>>();
@@ -76,7 +77,7 @@ export async function fetchSvgMarkup(
   }
 
   const requestPromise = (async () => {
-    const response = await fetch(svgUrl, {
+    const response = await fetch(withBase(svgUrl), {
       signal: options?.signal,
       cache: bypass ? "no-cache" : "default",
     });

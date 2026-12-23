@@ -486,6 +486,17 @@ async def test_langgraph_plan_then_execute_self_heal_checkpoint_and_resume(
             assert m1["stepAssets"]["2"]["isFallback"] is False
             assert m1["stepAssets"]["2"]["retryCount"] == 1
             assert m1["stepAssets"]["3"]["isFallback"] is True
+            assert m1["metrics"] is not None
+            assert m1["metrics"]["totalTokens"] > 0
+            assert (
+                m1["metrics"]["llmCalls"] >= 9
+            )  # 1 planner + 1 designer + 3 step_planners + 5 coder calls
+            phase1_tokens = m1["metrics"]["totalTokens"]
+            phase1_calls = m1["metrics"]["llmCalls"]
+
+            metrics_events = [e for e in events if e.event == "metrics_updated"]
+            assert len(metrics_events) >= 9
+            assert events[-1].payload["metrics"]["totalTokens"] == phase1_tokens
 
             # --- Phase 2: Inspect SQLite Checkpoints ---
             ckpt_resp = await client.get(f"/api/v1/recipes/{recipe_id}/checkpoints")
@@ -524,6 +535,11 @@ async def test_langgraph_plan_then_execute_self_heal_checkpoint_and_resume(
             m2 = m2_resp.json()
             assert m2["status"] == "completed"
             assert m2["stepAssets"]["3"]["isFallback"] is False
+            assert m2["metrics"]["totalTokens"] > phase1_tokens
+            assert m2["metrics"]["llmCalls"] > phase1_calls
+            assert (
+                resume_events[-1].payload["metrics"]["totalTokens"] == m2["metrics"]["totalTokens"]
+            )
     finally:
         await ckpt_mgr.close()
 
@@ -1047,3 +1063,231 @@ async def test_streaming_coder_and_llm_error_retry_prompt_and_file_logging(
     assert "LLM stream completed [coder_drawsvg" in log_contents
     assert "step_coder attempt 1/3 failed" in log_contents
     assert "TimeoutError" in log_contents
+
+
+@pytest.mark.asyncio
+async def test_llm_exact_stream_usage_and_structured_include_raw_metrics(
+    tmp_path: Path,
+) -> None:
+    """Verify exact token extraction from `usage_metadata` in both `with_structured_output`
+    (`include_raw=True`) and `astream`, streaming real-time `metrics_updated` SSE events.
+    """
+    from collections.abc import AsyncIterator
+    from types import SimpleNamespace
+
+    from app.agent.llm import invoke_structured_llm
+
+    class FakeStructuredLLM:
+        model_name = "fake-planner-gpt"
+
+        def with_structured_output(self, schema_cls: Any, *, include_raw: bool = False) -> Any:
+            assert include_raw is True
+
+            class _Runner:
+                async def ainvoke(self, _messages: Any) -> dict[str, Any]:
+                    parsed_obj = schema_cls(
+                        primaryVessel="wok",
+                        vesselCenter=(320.0, 265.0),
+                        vesselRadius=150.0,
+                        colorPalette={"chili": "#C63A1C"},
+                    )
+                    raw_msg = SimpleNamespace(
+                        content="{}",
+                        usage_metadata={
+                            "input_tokens": 420,
+                            "output_tokens": 180,
+                            "total_tokens": 600,
+                        },
+                    )
+                    return {"raw": raw_msg, "parsed": parsed_obj, "parsing_error": None}
+
+            return _Runner()
+
+    class FakeCoderWithUsageLLM:
+        model_name = "fake-coder-gpt"
+
+        async def astream(self, _messages: Any) -> AsyncIterator[Any]:
+            yield SimpleNamespace(content="```python\nx = 1\n```", usage_metadata=None)
+            yield SimpleNamespace(
+                content="",
+                usage_metadata={
+                    "input_tokens": 900,
+                    "output_tokens": 350,
+                    "total_tokens": 1250,
+                },
+            )
+
+    queue: asyncio.Queue[SSEEnvelope | None] = asyncio.Queue()
+    rt = AgentRuntime(
+        recipe_id="rcp_exact_tokens",
+        event_queue=queue,
+        repository=RecipeRepository(
+            tmp_path / "recipes",
+            tmp_path / "presets",
+            tmp_path / "chef.db",
+        ),
+    )
+    tok = bind_current_runtime(rt)
+    try:
+        spec = await invoke_structured_llm(FakeStructuredLLM(), VisualSpec, "sys", "usr")
+        assert spec.primary_vessel == "wok"
+
+        code = await invoke_coder_llm(FakeCoderWithUsageLLM(), "sys", "usr")
+        assert code == "x = 1"
+
+        snap = rt.snapshot_metrics()
+        assert snap.input_tokens == 1320
+        assert snap.output_tokens == 530
+        assert snap.total_tokens == 1850
+        assert snap.llm_calls == 2
+        assert snap.is_estimated is False
+
+        emitted: list[SSEEnvelope] = []
+        while not queue.empty():
+            evt = await queue.get()
+            if evt is not None:
+                emitted.append(evt)
+        assert [e.event for e in emitted] == ["metrics_updated", "metrics_updated"]
+        assert emitted[0].payload["metrics"]["totalTokens"] == 600
+        assert emitted[1].payload["metrics"]["totalTokens"] == 1850
+    finally:
+        reset_current_runtime(tok)
+
+
+@pytest.mark.asyncio
+async def test_malformed_usage_metadata_never_aborts_stream_and_live_metrics_flush_to_manifest(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Regression coverage for Code Review #1 & #2:
+    1. Non-numeric / malformed `usage_metadata` or `response_metadata` fields (strings like 'N/A',
+       nested dicts, booleans, NaN) must NEVER crash `invoke_coder_llm` or `invoke_structured_llm`.
+    2. `record_llm_usage` immediately flushes updated token counts to `manifest.json`, AND
+       `GET /api/v1/recipes/{id}` overlays live `active_runtime.snapshot_metrics()` while running.
+    """
+    from collections.abc import AsyncIterator
+    from datetime import UTC, datetime
+    from types import SimpleNamespace
+
+    from app.schemas.recipe import RecipeManifest
+
+    recipes_dir = tmp_path / "recipes"
+    presets_dir = tmp_path / "presets"
+    sqlite_db = tmp_path / "chef.db"
+    ckpt_db = tmp_path / "ckpt.db"
+    monkeypatch.setattr(settings, "recipes_dir", recipes_dir)
+    monkeypatch.setattr(settings, "presets_dir", presets_dir)
+    monkeypatch.setattr(settings, "sqlite_db_path", sqlite_db)
+    monkeypatch.setattr(settings, "checkpoint_db_path", ckpt_db)
+
+    await init_database(sqlite_db)
+    repo = RecipeRepository(recipes_dir, presets_dir, sqlite_db)
+
+    recipe_id = "rcp_review_regression"
+    await repo.save_manifest(
+        RecipeManifest(
+            recipeId=recipe_id,
+            sourcePrompt="麻婆豆腐",
+            status="generating",
+            isPreset=False,
+            createdAt=datetime.now(UTC),
+            outline=RecipeOutline(
+                title="麻婆豆腐",
+                ingredients=[IngredientItem(id="i1", name="嫩豆腐", amount="400g", group="main")],
+                steps=[
+                    RecipeStepSpec(
+                        stepIndex=1,
+                        actionBadge="焯",
+                        title="盐水焯豆腐",
+                        summary="去除豆腥味。",
+                        interactionIntent="点击豆腐入锅",
+                    ),
+                    RecipeStepSpec(
+                        stepIndex=2,
+                        actionBadge="烧",
+                        title="豆瓣烧入味",
+                        summary="小火咕嘟收汁。",
+                        interactionIntent="点击花椒面撒入",
+                    ),
+                ],
+            ),
+        )
+    )
+
+    class MalformedUsageCoderLLM:
+        model_name = "gateway-with-quirky-usage"
+
+        async def astream(self, _messages: Any) -> AsyncIterator[Any]:
+            yield SimpleNamespace(
+                content="```python\nimport drawsvg as draw\n```",
+                usage_metadata={
+                    "input_tokens": "N/A",
+                    "output_tokens": {"text": 99},
+                    "total_tokens": float("nan"),
+                },
+                response_metadata={"token_usage": {"prompt_tokens": True, "total_tokens": "bad"}},
+            )
+
+    class StringNumberUsageCoderLLM:
+        model_name = "gateway-with-string-ints"
+
+        async def astream(self, _messages: Any) -> AsyncIterator[Any]:
+            yield SimpleNamespace(
+                content="```python\nd = 1\n```",
+                usage_metadata=None,
+                response_metadata={
+                    "token_usage": {
+                        "prompt_tokens": "310",
+                        "completion_tokens": "90.0",
+                        "total_tokens": "400",
+                    }
+                },
+            )
+
+    rt = AgentRuntime(recipe_id=recipe_id, repository=repo)
+    register_runtime(rt)
+    tok = bind_current_runtime(rt)
+    try:
+        # 1. Malformed usage fields must NOT raise; falls back cleanly to offline estimate
+        code1 = await invoke_coder_llm(MalformedUsageCoderLLM(), "sys prompt", "user prompt")
+        assert "import drawsvg as draw" in code1
+        snap1 = rt.snapshot_metrics()
+        assert snap1.llm_calls == 1
+        assert snap1.total_tokens > 0
+        assert snap1.is_estimated is True
+
+        # 2. Numeric string fields ("310", "90.0") coerce cleanly without failing
+        code2 = await invoke_coder_llm(StringNumberUsageCoderLLM(), "sys", "usr")
+        assert code2 == "d = 1"
+        snap2 = rt.snapshot_metrics()
+        assert snap2.llm_calls == 2
+        assert snap2.total_tokens == snap1.total_tokens + 400
+
+        # 3. Disk manifest.json must ALREADY reflect snap2 before any node persister/finalizer runs!
+        disk_manifest = await repo.load_manifest(recipe_id)
+        assert disk_manifest is not None and disk_manifest.metrics is not None
+        assert disk_manifest.metrics.llm_calls == 2
+        assert disk_manifest.metrics.total_tokens == snap2.total_tokens
+
+        # 4. GET /api/v1/recipes/{id} overlays live elapsedMs from active runtime
+        await asyncio.sleep(0.02)
+        app = create_app()
+        ckpt = CheckpointerManager(ckpt_db)
+        await ckpt.start()
+        app.state.checkpointer_manager = ckpt
+        app.state.recipe_graph = build_recipe_graph(checkpointer=ckpt.saver)
+        app.state.repository = repo
+        try:
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app), base_url="http://test"
+            ) as client:
+                resp = await client.get(f"/api/v1/recipes/{recipe_id}")
+                assert resp.status_code == 200
+                live_data = resp.json()
+                assert live_data["metrics"]["totalTokens"] == snap2.total_tokens
+                assert live_data["metrics"]["elapsedMs"] >= disk_manifest.metrics.elapsed_ms
+        finally:
+            await ckpt.close()
+    finally:
+        reset_current_runtime(tok)
+        unregister_runtime(recipe_id, rt)

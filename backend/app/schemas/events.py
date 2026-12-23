@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 SSEEventType = Literal[
     "session_created",
     "node_status",
+    "metrics_updated",
     "recipe_outline_ready",
     "visual_spec_ready",
     "step_code_generated",

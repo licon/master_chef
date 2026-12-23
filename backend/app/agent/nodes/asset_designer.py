@@ -69,7 +69,11 @@ async def design_visual_assets_node(state: RecipeGraphState) -> dict[str, Any]:
             "layer_spatula",
         ]
 
-    await runtime.repository.update_visual_spec(recipe_id, visual_spec)
+    await runtime.repository.update_visual_spec(
+        recipe_id,
+        visual_spec,
+        metrics=runtime.snapshot_metrics(),
+    )
 
     duration_ms = int((time.perf_counter() - started) * 1000)
     logger.info(

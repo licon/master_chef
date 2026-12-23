@@ -582,7 +582,11 @@ async def step_persister_node(state: StepWorkerState) -> dict[str, Any]:
         isFallback=bool(state.get("is_fallback", False)),
     )
 
-    await runtime.repository.register_step_asset(recipe_id, bundle)
+    await runtime.repository.register_step_asset(
+        recipe_id,
+        bundle,
+        metrics=runtime.snapshot_metrics(),
+    )
 
     # Clean up temporary sandbox attempt directories for this step AFTER permanent write
     recipe_tmp_root = settings.sandbox_tmp_dir / recipe_id

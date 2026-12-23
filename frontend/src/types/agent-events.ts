@@ -4,6 +4,7 @@
  */
 
 import type {
+  GenerationMetrics,
   RecipeBuildStatus,
   RecipeOutline,
   StepAssetBundle,
@@ -14,6 +15,7 @@ import type {
 export type SSEEventType =
   | "session_created"
   | "node_status"
+  | "metrics_updated"
   | "recipe_outline_ready"
   | "visual_spec_ready"
   | "step_code_generated"
@@ -31,6 +33,11 @@ export interface SessionCreatedPayload {
   prompt?: string;
   resumed?: boolean;
   pendingCheckpointNodes?: string[];
+  metrics?: GenerationMetrics;
+}
+
+export interface MetricsUpdatedPayload {
+  metrics: GenerationMetrics;
 }
 
 export interface NodeStatusPayload {
@@ -84,6 +91,7 @@ export interface GenerationCompletedPayload {
   recipeUrl: string;
   resumed?: boolean;
   errors?: string[];
+  metrics?: GenerationMetrics;
 }
 
 export interface GenerationFailedPayload {
@@ -91,6 +99,7 @@ export interface GenerationFailedPayload {
   errorType?: string;
   errors?: string[];
   resumed?: boolean;
+  metrics?: GenerationMetrics;
 }
 
 export interface SSEEnvelope<TPayload = Record<string, unknown>> {

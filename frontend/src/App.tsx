@@ -319,6 +319,9 @@ export function App() {
             stepTraces={Object.values(state.stepTraces)}
             steps={steps}
             visualSpec={state.activeRecipe?.visualSpec}
+            metrics={state.generationMetrics}
+            generationStartedAtMs={state.generationStartedAtMs}
+            generationBaseElapsedMs={state.generationBaseElapsedMs}
             currentStepIndex={state.currentStepIndex}
             recipeStatus={state.activeRecipe?.status}
             isPreset={state.activeRecipe?.isPreset}

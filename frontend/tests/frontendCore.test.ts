@@ -6,7 +6,14 @@ import test from "node:test";
 import { parseRecipeIdFromPathname } from "../src/hooks/useRecipeRouter";
 import { normalizeManifestStepAssets } from "../src/services/api";
 import { parseSseFrame } from "../src/services/sseClient";
-import { INITIAL_STUDIO_STATE, studioReducer } from "../src/store/studioStore";
+import {
+  INITIAL_STUDIO_STATE,
+  formatExactTokenNumber,
+  formatMetricsTooltip,
+  formatTaskElapsedMs,
+  formatTokenCount,
+  studioReducer,
+} from "../src/store/studioStore";
 import type { RecipeManifest } from "../src/types/recipe";
 import { SvgSecurityError, parseAndSanitizeSvgScene } from "../src/utils/svgSceneParser";
 import { sampleTrackAtProgress } from "../src/utils/timelineInterpolator";
@@ -383,4 +390,101 @@ test("studioReducer enforces Progressive Play (TTFI) without interrupting active
   state = studioReducer(state, { type: "STEP_PLAYBACK_COMPLETED" });
   assert.equal(state.stepPhase, "completed");
   assert.equal(state.completedStepIndices[1], true);
+});
+
+test("studioReducer tracks real-time metrics_updated, manifest persistence, resume baseline, and badge formatting", () => {
+  assert.equal(formatTaskElapsedMs(420), "0.4s");
+  assert.equal(formatTaskElapsedMs(38_420), "38.4s");
+  assert.equal(formatTaskElapsedMs(75_200), "1m 15s");
+
+  assert.equal(formatTokenCount(0, false, true), "-- tok");
+  assert.equal(formatTokenCount(860, false, false), "860 tok");
+  assert.equal(formatTokenCount(14_230, false, false), "14.2k tok");
+  assert.equal(formatTokenCount(14_230, true, false), "~14.2k tok");
+  assert.equal(formatExactTokenNumber(8920, false), "8,920");
+  assert.equal(formatExactTokenNumber(5310, true), "~5,310");
+
+  const tip = formatMetricsTooltip(38_400, {
+    elapsedMs: 38_400,
+    inputTokens: 8920,
+    outputTokens: 5310,
+    totalTokens: 14_230,
+    llmCalls: 9,
+    isEstimated: false,
+  });
+  assert.ok(tip.includes("38.4s"));
+  assert.ok(tip.includes("14,230 tokens"));
+  assert.ok(tip.includes("9 次模型调用"));
+
+  let state = studioReducer(INITIAL_STUDIO_STATE, {
+    type: "GENERATION_START",
+    prompt: "蒜蓉粉丝蒸扇贝",
+  });
+  assert.ok(state.generationStartedAtMs !== null);
+  assert.equal(state.generationMetrics?.totalTokens, 0);
+
+  state = studioReducer(state, {
+    type: "SSE_EVENT_RECEIVED",
+    envelope: {
+      event: "session_created",
+      recipeId: "rcp_metrics_01",
+      timestamp: "2026-12-23T14:00:00Z",
+      payload: { recipeId: "rcp_metrics_01", prompt: "蒜蓉粉丝蒸扇贝" },
+    },
+  });
+
+  state = studioReducer(state, {
+    type: "SSE_EVENT_RECEIVED",
+    envelope: {
+      event: "metrics_updated",
+      recipeId: "rcp_metrics_01",
+      timestamp: "2026-12-23T14:00:04Z",
+      payload: {
+        metrics: {
+          elapsedMs: 4100,
+          inputTokens: 1200,
+          outputTokens: 650,
+          totalTokens: 1850,
+          llmCalls: 2,
+          isEstimated: false,
+        },
+      },
+    },
+  });
+  assert.equal(state.generationMetrics?.totalTokens, 1850);
+  assert.equal(state.activeRecipe?.metrics?.totalTokens, 1850);
+
+  state = studioReducer(state, {
+    type: "SSE_EVENT_RECEIVED",
+    envelope: {
+      event: "generation_completed",
+      recipeId: "rcp_metrics_01",
+      timestamp: "2026-12-23T14:00:22Z",
+      payload: {
+        recipeId: "rcp_metrics_01",
+        status: "partial_completed",
+        readySteps: 3,
+        totalSteps: 4,
+        recipeUrl: "/recipes/rcp_metrics_01",
+        metrics: {
+          elapsedMs: 22_400,
+          inputTokens: 6400,
+          outputTokens: 4100,
+          totalTokens: 10_500,
+          llmCalls: 8,
+          isEstimated: false,
+        },
+      },
+    },
+  });
+  assert.equal(state.isGenerating, false);
+  assert.equal(state.generationStartedAtMs, null);
+  assert.equal(state.generationMetrics?.elapsedMs, 22_400);
+  assert.equal(state.generationMetrics?.totalTokens, 10_500);
+
+  // Resume carries forward baseline elapsedMs and tokens
+  state = studioReducer(state, { type: "RESUME_START" });
+  assert.equal(state.isResuming, true);
+  assert.equal(state.generationBaseElapsedMs, 22_400);
+  assert.equal(state.generationMetrics?.totalTokens, 10_500);
 });

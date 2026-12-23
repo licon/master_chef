@@ -91,6 +91,7 @@ async def generate_recipe_stream(
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     async def _run_generation() -> None:
+        runtime.reset_timer()
         ctx_token = bind_current_runtime(runtime)
         try:
             logger.info(
@@ -100,7 +101,12 @@ async def generate_recipe_stream(
             )
             await runtime.emit(
                 "session_created",
-                {"recipeId": recipe_id, "prompt": payload.prompt, "resumed": False},
+                {
+                    "recipeId": recipe_id,
+                    "prompt": payload.prompt,
+                    "resumed": False,
+                    "metrics": runtime.snapshot_metrics().model_dump(by_alias=True),
+                },
             )
             initial_state = RecipeGraphState(
                 recipe_id=recipe_id,
@@ -127,12 +133,19 @@ async def generate_recipe_stream(
                 total_steps,
             )
 
+            final_metrics = (
+                manifest.metrics.model_dump(by_alias=True)
+                if manifest and manifest.metrics is not None
+                else runtime.snapshot_metrics().model_dump(by_alias=True)
+            )
+
             if final_status == "failed" and total_steps == 0:
                 await runtime.emit(
                     "generation_failed",
                     {
                         "error": "Recipe generation completed without valid steps",
                         "errors": final_state.get("errors", []),
+                        "metrics": final_metrics,
                     },
                 )
             else:
@@ -145,9 +158,14 @@ async def generate_recipe_stream(
                         "totalSteps": total_steps,
                         "recipeUrl": f"/recipes/{recipe_id}",
                         "errors": final_state.get("errors", []),
+                        "metrics": final_metrics,
                     },
                 )
         except asyncio.CancelledError:
+            with suppress(Exception):
+                await asyncio.shield(
+                    repository.update_metrics(recipe_id, runtime.snapshot_metrics())
+                )
             raise
         except Exception as exc:
             logger.exception(
@@ -156,13 +174,15 @@ async def generate_recipe_stream(
                 type(exc).__name__,
                 exc,
             )
+            err_metrics = runtime.snapshot_metrics()
             with suppress(Exception):
-                await repository.finalize_manifest(recipe_id, "failed")
+                await repository.finalize_manifest(recipe_id, "failed", metrics=err_metrics)
             await runtime.emit(
                 "generation_failed",
                 {
                     "error": str(exc),
                     "errorType": type(exc).__name__,
+                    "metrics": err_metrics.model_dump(by_alias=True),
                 },
             )
         finally:
@@ -218,6 +238,7 @@ async def resume_recipe_stream(
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     async def _run_resume() -> None:
+        runtime.seed_metrics(manifest.metrics if manifest is not None else None)
         ctx_token = bind_current_runtime(runtime)
         try:
             pending_nodes = list(snapshot.next or ()) if snapshot else []
@@ -233,6 +254,7 @@ async def resume_recipe_stream(
                     "recipeId": recipe_id,
                     "resumed": True,
                     "pendingCheckpointNodes": pending_nodes,
+                    "metrics": runtime.snapshot_metrics().model_dump(by_alias=True),
                 },
             )
 
@@ -308,6 +330,12 @@ async def resume_recipe_stream(
                 else str(final_state.get("status", "failed"))
             )
 
+            final_resume_metrics = (
+                updated_manifest.metrics.model_dump(by_alias=True)
+                if updated_manifest and updated_manifest.metrics is not None
+                else runtime.snapshot_metrics().model_dump(by_alias=True)
+            )
+
             await runtime.emit(
                 "generation_completed",
                 {
@@ -318,9 +346,14 @@ async def resume_recipe_stream(
                     "recipeUrl": f"/recipes/{recipe_id}",
                     "resumed": True,
                     "errors": final_state.get("errors", []),
+                    "metrics": final_resume_metrics,
                 },
             )
         except asyncio.CancelledError:
+            with suppress(Exception):
+                await asyncio.shield(
+                    repository.update_metrics(recipe_id, runtime.snapshot_metrics())
+                )
             raise
         except Exception as exc:
             logger.exception(
@@ -329,14 +362,16 @@ async def resume_recipe_stream(
                 type(exc).__name__,
                 exc,
             )
+            err_metrics = runtime.snapshot_metrics()
             with suppress(Exception):
-                await repository.finalize_manifest(recipe_id, "failed")
+                await repository.finalize_manifest(recipe_id, "failed", metrics=err_metrics)
             await runtime.emit(
                 "generation_failed",
                 {
                     "error": str(exc),
                     "errorType": type(exc).__name__,
                     "resumed": True,
+                    "metrics": err_metrics.model_dump(by_alias=True),
                 },
             )
         finally:

@@ -279,6 +279,19 @@ class StepAssetBundle(BaseModel):
     model_config = {"populate_by_name": True}
 
 
+class GenerationMetrics(BaseModel):
+    """Cumulative wall-clock duration and LLM token consumption for a recipe build."""
+
+    elapsed_ms: int = Field(default=0, ge=0, alias="elapsedMs")
+    input_tokens: int = Field(default=0, ge=0, alias="inputTokens")
+    output_tokens: int = Field(default=0, ge=0, alias="outputTokens")
+    total_tokens: int = Field(default=0, ge=0, alias="totalTokens")
+    llm_calls: int = Field(default=0, ge=0, alias="llmCalls")
+    is_estimated: bool = Field(default=False, alias="isEstimated")
+
+    model_config = {"populate_by_name": True}
+
+
 class RecipeManifest(BaseModel):
     """Full persisted recipe package combining outline, visual spec, and ready step assets."""
 
@@ -290,6 +303,7 @@ class RecipeManifest(BaseModel):
     outline: RecipeOutline
     visual_spec: VisualSpec | None = Field(default=None, alias="visualSpec")
     step_assets: dict[int, StepAssetBundle] = Field(default_factory=dict, alias="stepAssets")
+    metrics: GenerationMetrics | None = Field(default=None, alias="metrics")
 
     model_config = {"populate_by_name": True}
 

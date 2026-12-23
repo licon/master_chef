@@ -3,6 +3,7 @@
 from fastapi import APIRouter, HTTPException, Request
 
 from app.agent.checkpointer import inspect_recipe_checkpoints
+from app.agent.runtime import get_active_runtime
 from app.schemas.events import CheckpointSummary
 from app.schemas.recipe import RecipeManifest, RecipeSummary
 from app.storage.repository import InvalidRecipeIdError, validate_recipe_id
@@ -33,6 +34,9 @@ async def get_recipe_manifest(recipe_id: str, request: Request) -> RecipeManifes
     manifest = await repository.load_manifest(recipe_id)
     if manifest is None:
         raise HTTPException(status_code=404, detail=f"Recipe '{recipe_id}' not found")
+    active_runtime = get_active_runtime(recipe_id)
+    if active_runtime is not None:
+        manifest.metrics = active_runtime.snapshot_metrics()
     return manifest
 
 

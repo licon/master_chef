@@ -1,3 +1,4 @@
+import { withBase } from "./basePath";
 import type { SSEEnvelope } from "../types/agent-events";
 
 export interface StreamCallbacks {
@@ -58,7 +59,7 @@ async function consumePostSseStream(
   signal?: AbortSignal,
 ): Promise<void> {
   try {
-    const response = await fetch(url, {
+    const response = await fetch(withBase(url), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

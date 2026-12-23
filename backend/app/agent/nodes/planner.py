@@ -50,6 +50,7 @@ async def plan_recipe_node(state: RecipeGraphState) -> dict[str, Any]:
         outline=outline,
         visualSpec=None,
         stepAssets={},
+        metrics=runtime.snapshot_metrics(),
     )
     await runtime.repository.save_manifest(initial_manifest)
 

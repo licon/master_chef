@@ -51,6 +51,7 @@ async def finalize_recipe_node(state: RecipeGraphState) -> dict[str, Any]:
         recipe_id,
         final_status,
         ordered_bundles,
+        metrics=runtime.snapshot_metrics(),
     )
 
     recipe_tmp_dir = settings.sandbox_tmp_dir / recipe_id

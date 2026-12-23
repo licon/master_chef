@@ -1,11 +1,23 @@
+import { useEffect, useState } from "react";
 import {
   AlertTriangle,
+  ArrowDownLeft,
+  ArrowUpRight,
   CheckCircle2,
+  ChevronDown,
   Circle,
+  Clock,
+  Coins,
   Loader2,
   Palette,
   RefreshCw,
 } from "lucide-react";
+import {
+  formatExactTokenNumber,
+  formatMetricsTooltip,
+  formatTaskElapsedMs,
+  formatTokenCount,
+} from "../../store/studioStore";
 import type {
   GlobalNodeId,
   GlobalNodeStatus,
@@ -14,6 +26,7 @@ import type {
   StepTraceStatus,
 } from "../../types/agent-events";
 import type {
+  GenerationMetrics,
   RecipeBuildStatus,
   RecipeStepSpec,
   VisualSpec,
@@ -24,6 +37,9 @@ export interface AgentTraceStreamProps {
   stepTraces: StepSandboxTrace[];
   steps?: RecipeStepSpec[];
   visualSpec?: VisualSpec | null;
+  metrics?: GenerationMetrics | null;
+  generationStartedAtMs?: number | null;
+  generationBaseElapsedMs?: number;
   currentStepIndex: number;
   recipeStatus?: RecipeBuildStatus;
   isPreset?: boolean;
@@ -114,6 +130,9 @@ export function AgentTraceStream({
   stepTraces,
   steps = [],
   visualSpec,
+  metrics,
+  generationStartedAtMs = null,
+  generationBaseElapsedMs = 0,
   currentStepIndex,
   recipeStatus,
   isPreset = false,
@@ -123,6 +142,36 @@ export function AgentTraceStream({
   onSelectStep,
   onResumeRecipe,
 }: AgentTraceStreamProps) {
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [isMetricsOpen, setIsMetricsOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!isGenerating || generationStartedAtMs === null) {
+      return;
+    }
+    setNowMs(Date.now());
+    const timerId = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 200);
+    return () => window.clearInterval(timerId);
+  }, [isGenerating, generationStartedAtMs]);
+
+  const liveElapsedMs =
+    isGenerating && generationStartedAtMs !== null
+      ? Math.max(
+          metrics?.elapsedMs ?? 0,
+          generationBaseElapsedMs + Math.max(0, nowMs - generationStartedAtMs),
+        )
+      : (metrics?.elapsedMs ?? 0);
+
+  const hasTaskMetrics =
+    !isPreset &&
+    (isGenerating ||
+      Boolean(
+        metrics &&
+          (metrics.elapsedMs > 0 || metrics.totalTokens > 0 || metrics.llmCalls > 0),
+      ));
+
   const sortedTraces = [...stepTraces].sort((a, b) => a.stepIndex - b.stepIndex);
   const stepMetaByIndex = new Map<number, RecipeStepSpec>();
   for (const s of steps) {
@@ -155,19 +204,156 @@ export function AgentTraceStream({
 
   const paletteEntries = Object.entries(visualSpec?.colorPalette ?? {}).slice(0, 10);
 
+  const inputTokens = metrics?.inputTokens ?? 0;
+  const outputTokens = metrics?.outputTokens ?? 0;
+  const totalTokens = metrics?.totalTokens ?? inputTokens + outputTokens;
+  const llmCalls = metrics?.llmCalls ?? 0;
+  const isEstimated = Boolean(metrics?.isEstimated);
+  const tokenSplitTotal = Math.max(1, inputTokens + outputTokens);
+  const inputRatioPct =
+    inputTokens + outputTokens > 0
+      ? Math.round((inputTokens / tokenSplitTotal) * 100)
+      : 0;
+  const outputRatioPct =
+    inputTokens + outputTokens > 0 ? Math.max(0, 100 - inputRatioPct) : 0;
+
   return (
     <section
       className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3"
       aria-label="菜谱动画制作进度"
     >
-      <div className="flex items-center justify-between">
-        <h2 className="text-xs font-semibold tracking-wider text-ink-soft">
-          菜谱动画制作进度
-        </h2>
-        {isPreset ? (
-          <span className="px-2 py-0.5 rounded-full bg-vermilion/12 text-vermilion text-[11px] font-medium">
-            精选示例
-          </span>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-xs font-semibold tracking-wider text-ink-soft shrink-0">
+            菜谱动画制作进度
+          </h2>
+          {isPreset ? (
+            <span className="px-2 py-0.5 rounded-full bg-vermilion/12 text-vermilion text-[11px] font-medium shrink-0">
+              精选示例
+            </span>
+          ) : hasTaskMetrics ? (
+            <div
+              className="flex items-center gap-1.5 min-w-0 shrink-0"
+              aria-label="任务耗时与 Token 统计"
+            >
+              <span
+                title={`任务累计耗时 ${formatTaskElapsedMs(liveElapsedMs)}`}
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-medium tabular-nums ${
+                  isGenerating
+                    ? "border-chili-gold/55 bg-chili-gold/15 text-ink"
+                    : "border-ink-line bg-paper text-ink-soft"
+                }`}
+              >
+                <Clock
+                  className={`w-3 h-3 shrink-0 ${isGenerating ? "text-vermilion" : "text-ink-soft"}`}
+                  aria-hidden="true"
+                />
+                <span>{formatTaskElapsedMs(liveElapsedMs)}</span>
+              </span>
+
+              <button
+                type="button"
+                onClick={() => setIsMetricsOpen((prev) => !prev)}
+                aria-expanded={isMetricsOpen}
+                aria-label="展开或收起输入与输出 Token 明细"
+                title={`${formatMetricsTooltip(liveElapsedMs, metrics)}（点击展开输入/输出明细）`}
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-medium tabular-nums transition-colors ${
+                  isMetricsOpen
+                    ? "border-vermilion bg-paper-deep text-ink"
+                    : "border-ink-line bg-paper hover:bg-paper-deep text-ink-soft hover:text-ink"
+                }`}
+              >
+                <Coins className="w-3 h-3 text-chili-gold shrink-0" aria-hidden="true" />
+                <span>
+                  {formatTokenCount(
+                    totalTokens,
+                    isEstimated,
+                    isGenerating && llmCalls === 0,
+                  )}
+                </span>
+                <ChevronDown
+                  className={`w-3 h-3 shrink-0 transition-transform ${
+                    isMetricsOpen ? "rotate-180 text-vermilion" : "text-ink-soft/80"
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        {hasTaskMetrics && isMetricsOpen ? (
+          <div
+            role="region"
+            aria-label="Token 消耗分项明细"
+            className="rounded-xl border border-ink-line bg-paper p-2.5 text-[11px] space-y-2"
+          >
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-lg border border-ink-line/70 bg-studio-bg px-2.5 py-1.5 space-y-0.5">
+                <div className="flex items-center justify-between text-ink-soft">
+                  <span className="inline-flex items-center gap-1">
+                    <ArrowUpRight className="w-3 h-3 text-ink-soft shrink-0" aria-hidden="true" />
+                    <span>输入 Tokens</span>
+                  </span>
+                  {inputTokens + outputTokens > 0 ? (
+                    <span className="text-[10px] tabular-nums">{inputRatioPct}%</span>
+                  ) : null}
+                </div>
+                <div className="font-semibold text-xs text-ink tabular-nums">
+                  {isGenerating && llmCalls === 0
+                    ? "--"
+                    : formatExactTokenNumber(inputTokens, isEstimated)}
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-ink-line/70 bg-studio-bg px-2.5 py-1.5 space-y-0.5">
+                <div className="flex items-center justify-between text-ink-soft">
+                  <span className="inline-flex items-center gap-1">
+                    <ArrowDownLeft className="w-3 h-3 text-vermilion shrink-0" aria-hidden="true" />
+                    <span>输出 Tokens</span>
+                  </span>
+                  {inputTokens + outputTokens > 0 ? (
+                    <span className="text-[10px] tabular-nums">{outputRatioPct}%</span>
+                  ) : null}
+                </div>
+                <div className="font-semibold text-xs text-vermilion tabular-nums">
+                  {isGenerating && llmCalls === 0
+                    ? "--"
+                    : formatExactTokenNumber(outputTokens, isEstimated)}
+                </div>
+              </div>
+            </div>
+
+            {inputTokens + outputTokens > 0 ? (
+              <div
+                className="h-1.5 w-full rounded-full bg-paper-deep overflow-hidden flex"
+                aria-hidden="true"
+              >
+                <div
+                  className="h-full bg-ink-soft/65 transition-all duration-300"
+                  style={{ width: `${inputRatioPct}%` }}
+                />
+                <div
+                  className="h-full bg-vermilion transition-all duration-300"
+                  style={{ width: `${outputRatioPct}%` }}
+                />
+              </div>
+            ) : null}
+
+            <div className="flex items-center justify-between text-[10px] text-ink-soft tabular-nums pt-0.5">
+              <span>
+                合计（输入 + 输出）：
+                <strong className="text-ink font-semibold">
+                  {isGenerating && llmCalls === 0
+                    ? "--"
+                    : `${formatExactTokenNumber(totalTokens, isEstimated)} tokens`}
+                </strong>
+              </span>
+              <span>
+                {llmCalls} 次调用{isEstimated ? " · 含估算" : ""}
+              </span>
+            </div>
+          </div>
         ) : null}
       </div>
 

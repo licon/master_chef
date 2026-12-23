@@ -3,6 +3,7 @@ import type {
   GenerationFailedPayload,
   GlobalNodeId,
   GlobalNodeTrace,
+  MetricsUpdatedPayload,
   NodeStatusPayload,
   RecipeOutlineReadyPayload,
   SSEEnvelope,
@@ -13,7 +14,12 @@ import type {
   StepSandboxTrace,
   VisualSpecReadyPayload,
 } from "../types/agent-events";
-import type { RecipeManifest, RecipeSummary, StepAssetBundle } from "../types/recipe";
+import type {
+  GenerationMetrics,
+  RecipeManifest,
+  RecipeSummary,
+  StepAssetBundle,
+} from "../types/recipe";
 import type { PlaybackSpeed, StepInteractionPhase } from "../types/timeline";
 
 export type MobileStudioTab = "stage" | "studio";
@@ -39,7 +45,92 @@ export interface StudioState {
   stepTraces: Record<number, StepSandboxTrace>;
   /** Incremented whenever a step asset arrives so regenerated SVGs bypass stale cache */
   assetVersionByStep: Record<number, number>;
+  /** Cumulative task duration & LLM token usage for the active recipe */
+  generationMetrics: GenerationMetrics | null;
+  /** Client wall-clock timestamp (`Date.now()`) when the active SSE stream started */
+  generationStartedAtMs: number | null;
+  /** Previously persisted elapsed duration carried into a breakpoint resume session */
+  generationBaseElapsedMs: number;
   streamError: string | null;
+}
+
+export function createZeroMetrics(): GenerationMetrics {
+  return {
+    elapsedMs: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+    totalTokens: 0,
+    llmCalls: 0,
+    isEstimated: false,
+  };
+}
+
+export function formatTaskElapsedMs(ms: number): string {
+  const safeMs = Math.max(0, Math.round(ms));
+  if (safeMs >= 60_000) {
+    const mins = Math.floor(safeMs / 60_000);
+    const secs = Math.floor((safeMs % 60_000) / 1000);
+    return `${mins}m ${String(secs).padStart(2, "0")}s`;
+  }
+  return `${(safeMs / 1000).toFixed(1)}s`;
+}
+
+export function formatTokenCount(
+  totalTokens: number,
+  isEstimated = false,
+  isPending = false,
+): string {
+  if (totalTokens <= 0 && isPending) {
+    return "-- tok";
+  }
+  const safeTokens = Math.max(0, Math.round(totalTokens));
+  const prefix = isEstimated && safeTokens > 0 ? "~" : "";
+  if (safeTokens >= 1_000_000) {
+    return `${prefix}${(safeTokens / 1_000_000).toFixed(2)}M tok`;
+  }
+  if (safeTokens >= 1_000) {
+    return `${prefix}${(safeTokens / 1_000).toFixed(1)}k tok`;
+  }
+  return `${prefix}${safeTokens} tok`;
+}
+
+export function formatExactTokenNumber(tokens: number, isEstimated = false): string {
+  const safeTokens = Math.max(0, Math.round(tokens));
+  const prefix = isEstimated && safeTokens > 0 ? "~" : "";
+  return `${prefix}${safeTokens.toLocaleString("en-US")}`;
+}
+
+export function formatMetricsTooltip(
+  elapsedMs: number,
+  metrics?: GenerationMetrics | null,
+): string {
+  const durationPart = `总耗时 ${formatTaskElapsedMs(elapsedMs)}`;
+  if (!metrics || (metrics.totalTokens <= 0 && metrics.llmCalls <= 0)) {
+    return `${durationPart} · 等待模型返回 Token 统计`;
+  }
+  const approx = metrics.isEstimated ? "≈" : "";
+  const estNote = metrics.isEstimated ? " · 含估算" : "";
+  return `${durationPart} · 消耗 ${approx}${metrics.totalTokens.toLocaleString("en-US")} tokens（输入 ${metrics.inputTokens.toLocaleString("en-US")} / 输出 ${metrics.outputTokens.toLocaleString("en-US")} · ${metrics.llmCalls} 次模型调用${estNote}）`;
+}
+
+function freezeActiveMetrics(state: StudioState): GenerationMetrics | null {
+  const liveElapsed =
+    state.generationStartedAtMs !== null
+      ? state.generationBaseElapsedMs + Math.max(0, Date.now() - state.generationStartedAtMs)
+      : (state.generationMetrics?.elapsedMs ?? state.generationBaseElapsedMs);
+  if (state.generationMetrics) {
+    return {
+      ...state.generationMetrics,
+      elapsedMs: Math.max(state.generationMetrics.elapsedMs, liveElapsed),
+    };
+  }
+  if (liveElapsed > 0) {
+    return {
+      ...createZeroMetrics(),
+      elapsedMs: liveElapsed,
+    };
+  }
+  return null;
 }
 
 export function createInitialNodeTraces(
@@ -69,6 +160,9 @@ export const INITIAL_STUDIO_STATE: StudioState = {
   nodeTraces: createInitialNodeTraces("idle"),
   stepTraces: {},
   assetVersionByStep: {},
+  generationMetrics: null,
+  generationStartedAtMs: null,
+  generationBaseElapsedMs: 0,
   streamError: null,
 };
 
@@ -176,19 +270,27 @@ function reduceSseEvent(state: StudioState, envelope: SSEEnvelope): StudioState 
     case "session_created": {
       const payload = envelope.payload as unknown as SessionCreatedPayload;
       const isResumed = Boolean(payload.resumed);
+      const nowMs = Date.now();
       if (isResumed && state.activeRecipe?.recipeId === recipeId) {
+        const seededMetrics =
+          payload.metrics ?? state.generationMetrics ?? state.activeRecipe.metrics ?? null;
         return {
           ...state,
           isGenerating: true,
           isResuming: true,
           streamError: null,
+          generationMetrics: seededMetrics,
+          generationStartedAtMs: state.generationStartedAtMs ?? nowMs,
+          generationBaseElapsedMs: seededMetrics?.elapsedMs ?? state.generationBaseElapsedMs,
           activeRecipe: {
             ...state.activeRecipe,
             status: "generating",
+            metrics: seededMetrics,
           },
         };
       }
 
+      const initialMetrics = payload.metrics ?? createZeroMetrics();
       return {
         ...state,
         isGenerating: true,
@@ -200,6 +302,9 @@ function reduceSseEvent(state: StudioState, envelope: SSEEnvelope): StudioState 
         checkedIngredientIds: {},
         nodeTraces: createInitialNodeTraces("idle"),
         stepTraces: {},
+        generationMetrics: initialMetrics,
+        generationStartedAtMs: state.generationStartedAtMs ?? nowMs,
+        generationBaseElapsedMs: isResumed ? initialMetrics.elapsedMs : 0,
         activeRecipe: {
           recipeId,
           sourcePrompt: payload.prompt ?? "",
@@ -216,7 +321,23 @@ function reduceSseEvent(state: StudioState, envelope: SSEEnvelope): StudioState 
           },
           visualSpec: null,
           stepAssets: {},
+          metrics: initialMetrics,
         },
+      };
+    }
+
+    case "metrics_updated": {
+      const payload = envelope.payload as unknown as MetricsUpdatedPayload;
+      if (!payload.metrics) return state;
+      return {
+        ...state,
+        generationMetrics: payload.metrics,
+        activeRecipe: state.activeRecipe
+          ? {
+              ...state.activeRecipe,
+              metrics: payload.metrics,
+            }
+          : null,
       };
     }
 
@@ -315,6 +436,7 @@ function reduceSseEvent(state: StudioState, envelope: SSEEnvelope): StudioState 
           outline,
           visualSpec: state.activeRecipe?.visualSpec ?? null,
           stepAssets: prevAssets,
+          metrics: state.generationMetrics ?? state.activeRecipe?.metrics ?? null,
         },
       };
     }
@@ -426,10 +548,14 @@ function reduceSseEvent(state: StudioState, envelope: SSEEnvelope): StudioState 
 
     case "generation_completed": {
       const payload = envelope.payload as unknown as GenerationCompletedPayload;
+      const finalMetrics = payload.metrics ?? freezeActiveMetrics(state);
       return {
         ...state,
         isGenerating: false,
         isResuming: false,
+        generationMetrics: finalMetrics,
+        generationStartedAtMs: null,
+        generationBaseElapsedMs: finalMetrics?.elapsedMs ?? 0,
         nodeTraces: {
           ...state.nodeTraces,
           finalizer: {
@@ -442,6 +568,7 @@ function reduceSseEvent(state: StudioState, envelope: SSEEnvelope): StudioState 
           ? {
               ...state.activeRecipe,
               status: payload.status,
+              metrics: finalMetrics,
             }
           : null,
       };
@@ -449,10 +576,14 @@ function reduceSseEvent(state: StudioState, envelope: SSEEnvelope): StudioState 
 
     case "generation_failed": {
       const payload = envelope.payload as unknown as GenerationFailedPayload;
+      const finalMetrics = payload.metrics ?? freezeActiveMetrics(state);
       return {
         ...state,
         isGenerating: false,
         isResuming: false,
+        generationMetrics: finalMetrics,
+        generationStartedAtMs: null,
+        generationBaseElapsedMs: finalMetrics?.elapsedMs ?? 0,
         streamError: payload.error || "菜谱动画生成过程中发生异常",
         nodeTraces: {
           ...state.nodeTraces,
@@ -465,6 +596,7 @@ function reduceSseEvent(state: StudioState, envelope: SSEEnvelope): StudioState 
           ? {
               ...state.activeRecipe,
               status: "failed",
+              metrics: finalMetrics,
             }
           : null,
       };
@@ -525,6 +657,9 @@ export function studioReducer(state: StudioState, action: StudioAction): StudioS
         checkedIngredientIds: checkedIngredientIds ?? {},
         nodeTraces,
         stepTraces,
+        generationMetrics: manifest.metrics ?? null,
+        generationStartedAtMs: null,
+        generationBaseElapsedMs: manifest.metrics?.elapsedMs ?? 0,
       };
     }
 
@@ -548,30 +683,54 @@ export function studioReducer(state: StudioState, action: StudioAction): StudioS
         },
         stepTraces: {},
         completedStepIndices: {},
+        generationMetrics: createZeroMetrics(),
+        generationStartedAtMs: Date.now(),
+        generationBaseElapsedMs: 0,
       };
 
-    case "RESUME_START":
+    case "RESUME_START": {
+      const baseElapsed =
+        state.generationMetrics?.elapsedMs ?? state.activeRecipe?.metrics?.elapsedMs ?? 0;
+      const baseMetrics = state.generationMetrics ??
+        state.activeRecipe?.metrics ?? {
+          ...createZeroMetrics(),
+          elapsedMs: baseElapsed,
+        };
       return {
         ...state,
         isGenerating: true,
         isResuming: true,
         streamError: null,
+        generationMetrics: baseMetrics,
+        generationStartedAtMs: Date.now(),
+        generationBaseElapsedMs: baseElapsed,
       };
+    }
 
-    case "GENERATION_ABORTED":
+    case "GENERATION_ABORTED": {
+      const frozen = freezeActiveMetrics(state);
       return {
         ...state,
         isGenerating: false,
         isResuming: false,
+        generationMetrics: frozen,
+        generationStartedAtMs: null,
+        generationBaseElapsedMs: frozen?.elapsedMs ?? 0,
       };
+    }
 
-    case "STREAM_ERROR":
+    case "STREAM_ERROR": {
+      const frozen = freezeActiveMetrics(state);
       return {
         ...state,
         isGenerating: false,
         isResuming: false,
         streamError: action.error,
+        generationMetrics: frozen,
+        generationStartedAtMs: null,
+        generationBaseElapsedMs: frozen?.elapsedMs ?? 0,
       };
+    }
 
     case "SSE_EVENT_RECEIVED":
       return reduceSseEvent(state, action.envelope);

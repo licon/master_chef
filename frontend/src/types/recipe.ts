@@ -89,6 +89,15 @@ export interface StepAssetBundle {
   isFallback?: boolean;
 }
 
+export interface GenerationMetrics {
+  elapsedMs: number;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  llmCalls: number;
+  isEstimated?: boolean;
+}
+
 export interface RecipeManifest {
   recipeId: string;
   sourcePrompt: string;
@@ -98,6 +107,7 @@ export interface RecipeManifest {
   outline: RecipeOutline;
   visualSpec: VisualSpec | null;
   stepAssets: Record<number, StepAssetBundle>;
+  metrics?: GenerationMetrics | null;
 }
 
 export interface RecipeSummary {
