@@ -16,6 +16,7 @@ import {
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import {
   parseRecipeIdFromPathname,
+  buildRecipePathname,
   useRecipeRouter,
 } from "./hooks/useRecipeRouter";
 import { useStepTimelineEngine } from "./hooks/useStepTimelineEngine";
@@ -70,13 +71,13 @@ export function App() {
           window.history.pushState(
             { recipeId: manifest.recipeId },
             "",
-            `/recipes/${encodeURIComponent(manifest.recipeId)}`,
+            buildRecipePathname(manifest.recipeId),
           );
         } else if (updateRouteMode === "replace") {
           window.history.replaceState(
             { recipeId: manifest.recipeId },
             "",
-            `/recipes/${encodeURIComponent(manifest.recipeId)}`,
+            buildRecipePathname(manifest.recipeId),
           );
         }
       } catch (err) {

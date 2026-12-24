@@ -1,0 +1,66 @@
+# Master Chef AI — nginx location 配置模板 (由 render.sh 通过 envsubst 渲染, 不含域名)
+# 变量: BASE_PATH(如 /master_chef) WEB_DIR BACKEND_HOST BACKEND_PORT  (见 deploy.env.example)
+#   前端:   ${BASE_PATH}/            -> 静态文件 (WEB_DIR)
+#   后端:   ${BASE_PATH}/api/ | /static/ | /healthz -> 后端 (前缀被剥离)
+# 渲染结果在域名所属 server { } 块内 include 即可。
+
+location = ${BASE_PATH} {
+    return 301 ${BASE_PATH}/;
+}
+
+# ---------- 后端 API (含 SSE 流式生成) ----------
+location ${BASE_PATH}/api/ {
+    # proxy_pass 带 URI(/api/) => 自动剥离 ${BASE_PATH} 前缀
+    proxy_pass http://${BACKEND_HOST}:${BACKEND_PORT}/api/;
+    proxy_http_version 1.1;
+    proxy_set_header Host              $host;
+    proxy_set_header X-Real-IP         $remote_addr;
+    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Connection        "";
+
+    # SSE: 关闭缓冲, 放宽超时 (LLM 生成耗时较长)
+    proxy_buffering         off;
+    proxy_cache             off;
+    gzip                    off;
+    add_header              X-Accel-Buffering no;
+    proxy_read_timeout      600s;
+    proxy_send_timeout      600s;
+    client_max_body_size    5m;
+}
+
+# ---------- 菜谱 SVG 静态资源 (由后端提供) ----------
+location ${BASE_PATH}/static/ {
+    proxy_pass http://${BACKEND_HOST}:${BACKEND_PORT}/static/;
+    proxy_http_version 1.1;
+    proxy_set_header Host              $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+
+location = ${BASE_PATH}/healthz {
+    proxy_pass http://${BACKEND_HOST}:${BACKEND_PORT}/healthz;
+}
+
+# ---------- 前端 SPA ----------
+# 不用 alias+try_files(nginx 对该组合处理不可靠): 先 rewrite 剥离前缀, 再用 root 指向 WEB_DIR。
+location ${BASE_PATH}/ {
+    rewrite ^${BASE_PATH}/(.*)$ /$1 break;
+    root ${WEB_DIR};
+    index index.html;
+    try_files $uri $uri/index.html @master_chef_spa;
+}
+
+# 前端路由回退到 index.html (不缓存, 保证更新后立即生效)
+location @master_chef_spa {
+    root ${WEB_DIR};
+    rewrite ^ /index.html break;
+    add_header Cache-Control "no-cache";
+}
+
+# 带 hash 的构建产物长缓存
+location ${BASE_PATH}/assets/ {
+    rewrite ^${BASE_PATH}/(.*)$ /$1 break;
+    root ${WEB_DIR};
+    expires 30d;
+    add_header Cache-Control "public, immutable";
+}

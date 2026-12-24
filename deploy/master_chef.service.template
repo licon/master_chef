@@ -1,0 +1,14 @@
+# systemd 单元: /etc/systemd/system/master_chef.service
+[Unit]
+Description=Master Chef AI backend (FastAPI)
+After=network.target
+
+[Service]
+User=${SERVICE_USER}
+WorkingDirectory=${APP_DIR}/backend
+EnvironmentFile=${APP_DIR}/.env
+ExecStart=${APP_DIR}/backend/venv/bin/uvicorn app.main:app --host ${BACKEND_HOST} --port ${BACKEND_PORT}
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

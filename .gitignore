@@ -42,3 +42,7 @@ backend/data/recipes/*
 .DS_Store
 .idea/
 .vscode/
+
+# deploy
+deploy/deploy.env
+deploy/out/

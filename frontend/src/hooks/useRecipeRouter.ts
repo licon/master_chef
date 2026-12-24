@@ -1,14 +1,16 @@
 import { useCallback, useEffect } from "react";
 
+import { stripBase, withBase } from "../services/basePath";
+
 const RECIPE_ROUTE_PATTERN = /^\/recipes\/([A-Za-z0-9_-]+)\/?$/;
 
 export function parseRecipeIdFromPathname(pathname: string): string | null {
-  const match = RECIPE_ROUTE_PATTERN.exec(pathname);
+  const match = RECIPE_ROUTE_PATTERN.exec(stripBase(pathname));
   return match ? match[1] : null;
 }
 
 export function buildRecipePathname(recipeId: string): string {
-  return `/recipes/${encodeURIComponent(recipeId)}`;
+  return withBase(`/recipes/${encodeURIComponent(recipeId)}`);
 }
 
 /**

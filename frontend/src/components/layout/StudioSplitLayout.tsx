@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { buildRecipePathname } from "../../hooks/useRecipeRouter";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Check,
@@ -49,14 +50,14 @@ export function StudioSplitLayout({
 
   const handleCopyShareLink = async () => {
     if (!recipeId || !canShareRecipe) return;
-    const shareUrl = `${window.location.origin}/recipes/${encodeURIComponent(recipeId)}`;
+    const shareUrl = `${window.location.origin}${buildRecipePathname(recipeId)}`;
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopiedLink(true);
       window.setTimeout(() => setCopiedLink(false), 2000);
     } catch {
       // Fallback: update URL bar so user can copy manually
-      window.history.replaceState({ recipeId }, "", `/recipes/${encodeURIComponent(recipeId)}`);
+      window.history.replaceState({ recipeId }, "", buildRecipePathname(recipeId));
     }
   };
 
