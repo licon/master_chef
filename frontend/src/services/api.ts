@@ -1,4 +1,5 @@
 import { withBase } from "./basePath";
+import { getClientHeaders } from "./clientSession";
 import type { RecipeManifest, RecipeSummary, StepAssetBundle } from "../types/recipe";
 
 const API_BASE = withBase("/api/v1/recipes");
@@ -31,7 +32,10 @@ export function normalizeManifestStepAssets(manifest: RecipeManifest): RecipeMan
 }
 
 export async function fetchRecipeSummaries(signal?: AbortSignal): Promise<RecipeSummary[]> {
-  const response = await fetch(API_BASE, { signal });
+  const response = await fetch(API_BASE, {
+    headers: getClientHeaders(),
+    signal,
+  });
   if (!response.ok) {
     throw new Error(await extractErrorDetail(response, "获取历史菜谱列表失败"));
   }
@@ -42,7 +46,10 @@ export async function fetchRecipeManifest(
   recipeId: string,
   signal?: AbortSignal,
 ): Promise<RecipeManifest> {
-  const response = await fetch(`${API_BASE}/${encodeURIComponent(recipeId)}`, { signal });
+  const response = await fetch(`${API_BASE}/${encodeURIComponent(recipeId)}`, {
+    headers: getClientHeaders(),
+    signal,
+  });
   if (!response.ok) {
     throw new Error(await extractErrorDetail(response, `加载菜谱「${recipeId}」失败`));
   }

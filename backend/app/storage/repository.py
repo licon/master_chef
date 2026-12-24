@@ -55,16 +55,14 @@ class RecipeRepository:
         self._presets_dir = presets_dir or settings.presets_dir
         self._db_path = db_path or settings.sqlite_db_path
 
-    async def list_summaries(self) -> list[RecipeSummary]:
-        """List preset demo recipes followed by locally persisted generated recipes."""
+    async def list_summaries(self, owner_id: str | None = None) -> list[RecipeSummary]:
+        """List preset demo recipes followed by generated recipes belonging to `owner_id`."""
         if self._db_path.exists():
-            indexed = await query_recipe_summaries(self._db_path)
-            if indexed:
-                return indexed
-        return self._scan_disk_summaries()
+            return await query_recipe_summaries(self._db_path, owner_id=owner_id)
+        return self._scan_disk_summaries(owner_id=owner_id)
 
-    def _scan_disk_summaries(self) -> list[RecipeSummary]:
-        """Fallback filesystem scan when SQLite index has not been synced yet."""
+    def _scan_disk_summaries(self, owner_id: str | None = None) -> list[RecipeSummary]:
+        """Fallback filesystem scan when SQLite index has not been created yet."""
         summaries: list[RecipeSummary] = []
         for base_dir in (self._presets_dir, self._recipes_dir):
             if not base_dir.exists():
@@ -73,6 +71,13 @@ class RecipeRepository:
                 manifest = RecipeManifest.model_validate_json(
                     manifest_file.read_text(encoding="utf-8")
                 )
+                is_visible = manifest.is_preset or (
+                    owner_id is not None
+                    and manifest.owner_id is not None
+                    and manifest.owner_id == owner_id
+                )
+                if not is_visible:
+                    continue
                 summaries.append(
                     RecipeSummary(
                         recipeId=manifest.recipe_id,

@@ -185,7 +185,13 @@ export function App() {
   );
 
   const handleResumeRecipe = useCallback(() => {
-    if (!activeRecipeId || state.activeRecipe?.isPreset) return;
+    if (
+      !activeRecipeId ||
+      state.activeRecipe?.isPreset ||
+      state.activeRecipe?.isOwner === false
+    ) {
+      return;
+    }
     streamAbortRef.current?.abort();
     const controller = new AbortController();
     streamAbortRef.current = controller;
@@ -204,7 +210,13 @@ export function App() {
       },
       controller.signal,
     );
-  }, [activeRecipeId, state.activeRecipe?.isPreset, handleSseEvent, refreshSummaries]);
+  }, [
+    activeRecipeId,
+    state.activeRecipe?.isPreset,
+    state.activeRecipe?.isOwner,
+    handleSseEvent,
+    refreshSummaries,
+  ]);
 
   const handleStopGeneration = useCallback(() => {
     streamAbortRef.current?.abort();
@@ -326,6 +338,7 @@ export function App() {
             currentStepIndex={state.currentStepIndex}
             recipeStatus={state.activeRecipe?.status}
             isPreset={state.activeRecipe?.isPreset}
+            isOwner={state.activeRecipe?.isOwner ?? true}
             isGenerating={state.isGenerating}
             isResuming={state.isResuming}
             streamError={state.streamError}

@@ -1,4 +1,5 @@
 import { withBase } from "./basePath";
+import { getClientHeaders } from "./clientSession";
 import type { SSEEnvelope } from "../types/agent-events";
 
 export interface StreamCallbacks {
@@ -64,6 +65,7 @@ async function consumePostSseStream(
       headers: {
         "Content-Type": "application/json",
         Accept: "text/event-stream",
+        ...getClientHeaders(),
       },
       body: JSON.stringify(payload),
       signal,

@@ -17,6 +17,7 @@ class RecipeGraphState(TypedDict, total=False):
     """Top-level LangGraph state serialized at every superstep by the SQLite checkpointer."""
 
     recipe_id: str
+    owner_id: str | None
     source_prompt: str
     outline: RecipeOutline | None
     visual_spec: VisualSpec | None

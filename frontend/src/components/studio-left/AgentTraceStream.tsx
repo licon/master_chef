@@ -43,6 +43,7 @@ export interface AgentTraceStreamProps {
   currentStepIndex: number;
   recipeStatus?: RecipeBuildStatus;
   isPreset?: boolean;
+  isOwner?: boolean;
   isGenerating: boolean;
   isResuming: boolean;
   streamError: string | null;
@@ -136,6 +137,7 @@ export function AgentTraceStream({
   currentStepIndex,
   recipeStatus,
   isPreset = false,
+  isOwner = true,
   isGenerating,
   isResuming,
   streamError,
@@ -198,6 +200,7 @@ export function AgentTraceStream({
   const canShowResumeButton =
     !isGenerating &&
     !isPreset &&
+    isOwner &&
     (recipeStatus === "failed" ||
       (recipeStatus === "generating" && (totalStepsCount === 0 || hasIncompleteSteps)) ||
       hasIncompleteSteps);

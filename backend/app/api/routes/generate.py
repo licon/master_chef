@@ -8,7 +8,7 @@ from contextlib import suppress
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from sse_starlette.sse import EventSourceResponse
 
 from app.agent.runtime import (
@@ -20,6 +20,7 @@ from app.agent.runtime import (
     unregister_runtime,
 )
 from app.agent.state import RecipeGraphState
+from app.api.client_id import require_client_id
 from app.schemas.events import GenerateRecipeRequest, ResumeRecipeRequest, SSEEnvelope
 from app.storage.repository import InvalidRecipeIdError, RecipeRepository, validate_recipe_id
 
@@ -75,6 +76,7 @@ async def _drain_queue_as_sse(
 async def generate_recipe_stream(
     payload: GenerateRecipeRequest,
     request: Request,
+    client_id: Annotated[str, Depends(require_client_id)],
 ) -> EventSourceResponse:
     """Accept a one-sentence cooking prompt and return a progressive `\n\n`-framed SSE stream."""
     from app.main import ensure_app_services
@@ -110,6 +112,7 @@ async def generate_recipe_stream(
             )
             initial_state = RecipeGraphState(
                 recipe_id=recipe_id,
+                owner_id=client_id,
                 source_prompt=payload.prompt,
                 outline=None,
                 visual_spec=None,
@@ -201,6 +204,7 @@ async def generate_recipe_stream(
 async def resume_recipe_stream(
     recipe_id: str,
     request: Request,
+    client_id: Annotated[str, Depends(require_client_id)],
     options: Annotated[ResumeRecipeRequest | None, Body()] = None,
 ) -> EventSourceResponse:
     """Resume an interrupted or partial recipe build from SQLite checkpoint & persisted manifest."""
@@ -228,6 +232,16 @@ async def resume_recipe_stream(
         raise HTTPException(
             status_code=400,
             detail="Built-in preset recipes cannot be resumed or regenerated",
+        )
+
+    ckpt_owner = snapshot.values.get("owner_id") if has_checkpoint else None
+    record_owner_id = (manifest.owner_id if manifest is not None else None) or (
+        str(ckpt_owner) if ckpt_owner else None
+    )
+    if not record_owner_id or record_owner_id != client_id:
+        raise HTTPException(
+            status_code=403,
+            detail="Forbidden: only the creator browser session can resume this recipe",
         )
 
     event_queue: asyncio.Queue[SSEEnvelope | None] = asyncio.Queue()
@@ -298,6 +312,7 @@ async def resume_recipe_stream(
                     await repository.finalize_manifest(recipe_id, "generating")
                     resume_state = RecipeGraphState(
                         recipe_id=recipe_id,
+                        owner_id=record_owner_id,
                         source_prompt=manifest.source_prompt,
                         outline=manifest.outline,
                         visual_spec=manifest.visual_spec,
@@ -311,6 +326,7 @@ async def resume_recipe_stream(
                 ckpt_vals = snapshot.values if snapshot else {}
                 resume_state = RecipeGraphState(
                     recipe_id=recipe_id,
+                    owner_id=record_owner_id,
                     source_prompt=str(ckpt_vals.get("source_prompt", "")),
                     outline=ckpt_vals.get("outline"),
                     visual_spec=ckpt_vals.get("visual_spec"),

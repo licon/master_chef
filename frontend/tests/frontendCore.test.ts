@@ -5,6 +5,15 @@ import test from "node:test";
 
 import { parseRecipeIdFromPathname } from "../src/hooks/useRecipeRouter";
 import { normalizeManifestStepAssets } from "../src/services/api";
+import {
+  CLIENT_ID_HEADER,
+  CLIENT_ID_STORAGE_KEY,
+  generateUuidV4,
+  getClientHeaders,
+  getOrCreateClientId,
+  isValidClientId,
+  resetMemoryClientIdForTest,
+} from "../src/services/clientSession";
 import { parseSseFrame } from "../src/services/sseClient";
 import {
   INITIAL_STUDIO_STATE,
@@ -487,4 +496,105 @@ test("studioReducer tracks real-time metrics_updated, manifest persistence, resu
   assert.equal(state.isResuming, true);
   assert.equal(state.generationBaseElapsedMs, 22_400);
   assert.equal(state.generationMetrics?.totalTokens, 10_500);
+});
+
+test("clientSession generates valid UUIDv4, persists across browser reopens, and degrades in strict privacy mode", () => {
+  resetMemoryClientIdForTest();
+
+  const uuid1 = generateUuidV4();
+  const uuid2 = generateUuidV4();
+  assert.notEqual(uuid1, uuid2);
+  assert.equal(isValidClientId(uuid1), true);
+  assert.match(uuid1, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+
+  // Simulated browser localStorage retains the same client UUID across visits
+  const store = new Map<string, string>();
+  const fakeStorage = {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      store.set(key, value);
+    },
+  };
+
+  const firstVisitId = getOrCreateClientId(fakeStorage);
+  assert.equal(isValidClientId(firstVisitId), true);
+  assert.equal(store.get(CLIENT_ID_STORAGE_KEY), firstVisitId);
+
+  const secondVisitId = getOrCreateClientId(fakeStorage);
+  assert.equal(secondVisitId, firstVisitId);
+
+  // Malformed value in localStorage is replaced automatically
+  store.set(CLIENT_ID_STORAGE_KEY, "bad id!");
+  const healedId = getOrCreateClientId(fakeStorage);
+  assert.equal(isValidClientId(healedId), true);
+  assert.notEqual(healedId, "bad id!");
+  assert.equal(store.get(CLIENT_ID_STORAGE_KEY), healedId);
+
+  // Throwing localStorage (e.g. strict private browsing) still returns a valid ID without throwing
+  resetMemoryClientIdForTest();
+  const throwingStorage = {
+    getItem: (): string | null => {
+      throw new Error("SecurityError: localStorage disabled");
+    },
+    setItem: (): void => {
+      throw new Error("QuotaExceededError");
+    },
+  };
+  const fallbackId = getOrCreateClientId(throwingStorage);
+  assert.equal(isValidClientId(fallbackId), true);
+
+  // getClientHeaders exposes X-Client-Id header
+  resetMemoryClientIdForTest();
+  const headers = getClientHeaders();
+  assert.equal(isValidClientId(headers[CLIENT_ID_HEADER]), true);
+});
+
+test("studioReducer marks locally generated recipes as isOwner=true and preserves isOwner=false on shared links", () => {
+  let state = studioReducer(INITIAL_STUDIO_STATE, {
+    type: "SSE_EVENT_RECEIVED",
+    envelope: {
+      event: "session_created",
+      recipeId: "rcp_own_01",
+      timestamp: "2026-12-24T12:00:00Z",
+      payload: { recipeId: "rcp_own_01", prompt: "糖醋排骨" },
+    },
+  });
+  assert.equal(state.activeRecipe?.isOwner, true);
+
+  const sharedManifest: RecipeManifest = {
+    recipeId: "rcp_shared_other",
+    sourcePrompt: "他人分享的麻婆豆腐",
+    status: "partial_completed",
+    isPreset: false,
+    isOwner: false,
+    createdAt: "2026-12-24T12:10:00Z",
+    outline: {
+      title: "麻婆豆腐",
+      subtitle: "麻辣鲜香",
+      cuisineTag: "川菜",
+      totalTimeLabel: "15 分钟",
+      ingredients: [{ id: "ing_01", name: "豆腐", amount: "400g", group: "main" }],
+      steps: [
+        {
+          stepIndex: 1,
+          actionBadge: "烧",
+          title: "豆瓣烧豆腐",
+          summary: "小火烧透",
+          keyPoints: [],
+          chefTip: "",
+          heatLevel: "medium",
+          durationLabel: "3 分钟",
+          interactionIntent: "点击豆腐下锅",
+        },
+      ],
+    },
+    visualSpec: null,
+    stepAssets: {},
+  };
+
+  state = studioReducer(state, {
+    type: "LOAD_MANIFEST_SUCCESS",
+    manifest: sharedManifest,
+  });
+  assert.equal(state.activeRecipe?.isOwner, false);
 });

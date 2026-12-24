@@ -103,6 +103,7 @@ export interface RecipeManifest {
   sourcePrompt: string;
   status: RecipeBuildStatus;
   isPreset: boolean;
+  isOwner?: boolean;
   createdAt: string;
   outline: RecipeOutline;
   visualSpec: VisualSpec | null;

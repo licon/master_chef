@@ -441,7 +441,11 @@ async def test_langgraph_plan_then_execute_self_heal_checkpoint_and_resume(
 
     try:
         transport = httpx.ASGITransport(app=app)
-        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        async with httpx.AsyncClient(
+            transport=transport,
+            base_url="http://test",
+            headers={"X-Client-Id": "550e8400-e29b-41d4-a716-446655440001"},
+        ) as client:
             # --- Phase 1: Initial SSE Generation ---
             gen_resp = await client.post(
                 "/api/v1/recipes/generate",
@@ -480,6 +484,8 @@ async def test_langgraph_plan_then_execute_self_heal_checkpoint_and_resume(
             m1_resp = await client.get(f"/api/v1/recipes/{recipe_id}")
             assert m1_resp.status_code == 200
             m1 = m1_resp.json()
+            assert "ownerId" not in m1
+            assert m1["isOwner"] is True
             assert m1["status"] == "partial_completed"
             assert m1["stepAssets"]["1"]["isFallback"] is False
             assert m1["stepAssets"]["1"]["retryCount"] == 0
@@ -572,7 +578,11 @@ async def test_unconfigured_api_key_streams_generation_failed_cleanly(
 
     try:
         transport = httpx.ASGITransport(app=app)
-        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        async with httpx.AsyncClient(
+            transport=transport,
+            base_url="http://test",
+            headers={"X-Client-Id": "550e8400-e29b-41d4-a716-446655440002"},
+        ) as client:
             resp = await client.post(
                 "/api/v1/recipes/generate",
                 json={"prompt": "做一道红烧肉"},
@@ -726,7 +736,9 @@ async def test_mid_flight_crash_resumes_from_sqlite_checkpoint_across_restart(
 
     try:
         async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app1), base_url="http://test"
+            transport=httpx.ASGITransport(app=app1),
+            base_url="http://test",
+            headers={"X-Client-Id": "550e8400-e29b-41d4-a716-446655440003"},
         ) as client1:
             r1 = await client1.post("/api/v1/recipes/generate", json={"prompt": "清炒上海青"})
             ev1 = _parse_sse_frames_like_frontend(r1.text)
@@ -749,7 +761,9 @@ async def test_mid_flight_crash_resumes_from_sqlite_checkpoint_across_restart(
 
     try:
         async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app2), base_url="http://test"
+            transport=httpx.ASGITransport(app=app2),
+            base_url="http://test",
+            headers={"X-Client-Id": "550e8400-e29b-41d4-a716-446655440003"},
         ) as client2:
             ckpts_before = (
                 await client2.get(f"/api/v1/recipes/{crashed_recipe_id}/checkpoints")
@@ -920,6 +934,7 @@ async def test_runtime_registry_blocks_concurrent_same_recipe_stream_and_returns
 
     sample_manifest = RecipeManifest(
         recipeId="rcp_busy_01",
+        ownerId="550e8400-e29b-41d4-a716-446655440004",
         sourcePrompt="测试并发恢复互斥",
         status="generating",
         isPreset=False,
@@ -958,7 +973,9 @@ async def test_runtime_registry_blocks_concurrent_same_recipe_stream_and_returns
     register_runtime(active_rt)
     try:
         async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://test"
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://test",
+            headers={"X-Client-Id": "550e8400-e29b-41d4-a716-446655440004"},
         ) as client:
             conflict_resp = await client.post("/api/v1/recipes/rcp_busy_01/resume")
             assert conflict_resp.status_code == 409
@@ -1291,3 +1308,200 @@ async def test_malformed_usage_metadata_never_aborts_stream_and_live_metrics_flu
     finally:
         reset_current_runtime(tok)
         unregister_runtime(recipe_id, rt)
+
+
+@pytest.mark.asyncio
+async def test_browser_uuid_isolation_legacy_migration_readonly_share_and_resume_auth(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify multi-browser UUID isolation:
+    1. Legacy SQLite DB without `owner_id` migrates cleanly; unowned non-presets stay hidden.
+    2. Browser A and Browser B each only see preset Gongbao Chicken + their own tasks.
+    3. Direct link `GET /recipes/{id}` allows read-only sharing while stripping `ownerId`.
+    4. `POST /recipes/{id}/resume` and `GET /recipes/{id}/checkpoints` reject non-owners with 403
+       and missing/malformed `X-Client-Id` headers with 400.
+    """
+    from datetime import UTC, datetime
+
+    import aiosqlite
+
+    from app.schemas.recipe import RecipeManifest
+
+    recipes_dir = tmp_path / "data" / "recipes"
+    presets_dir = tmp_path / "data" / "presets"
+    sandbox_tmp = tmp_path / "data" / "sandbox_tmp"
+    sqlite_db = tmp_path / "data" / "master_chef.db"
+    ckpt_db = tmp_path / "data" / "checkpoints.db"
+
+    monkeypatch.setattr(settings, "recipes_dir", recipes_dir)
+    monkeypatch.setattr(settings, "presets_dir", presets_dir)
+    monkeypatch.setattr(settings, "sandbox_tmp_dir", sandbox_tmp)
+    monkeypatch.setattr(settings, "sqlite_db_path", sqlite_db)
+    monkeypatch.setattr(settings, "checkpoint_db_path", ckpt_db)
+
+    # 1. Simulate pre-upgrade SQLite database WITHOUT `owner_id` column
+    sqlite_db.parent.mkdir(parents=True, exist_ok=True)
+    async with aiosqlite.connect(sqlite_db) as db:
+        await db.execute(
+            """
+            CREATE TABLE recipes (
+                recipe_id TEXT PRIMARY KEY,
+                title TEXT NOT NULL,
+                subtitle TEXT NOT NULL DEFAULT '',
+                source_prompt TEXT NOT NULL,
+                step_count INTEGER NOT NULL,
+                status TEXT NOT NULL,
+                is_preset INTEGER NOT NULL DEFAULT 0,
+                manifest_path TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            """
+        )
+        await db.commit()
+
+    def _make_manifest(
+        recipe_id: str,
+        title: str,
+        owner_id: str | None,
+        created_hour: int,
+    ) -> RecipeManifest:
+        return RecipeManifest(
+            recipeId=recipe_id,
+            ownerId=owner_id,
+            sourcePrompt=f"制作{title}",
+            status="partial_completed",
+            isPreset=False,
+            createdAt=datetime(2026, 12, 24, created_hour, 0, 0, tzinfo=UTC),
+            outline=RecipeOutline(
+                title=title,
+                ingredients=[IngredientItem(id="ing_01", name="主料", amount="200g", group="main")],
+                steps=[
+                    RecipeStepSpec(
+                        stepIndex=1,
+                        actionBadge="切",
+                        title="改刀备料",
+                        summary="切块备用。",
+                        interactionIntent="点击食材入碗",
+                    ),
+                    RecipeStepSpec(
+                        stepIndex=2,
+                        actionBadge="炒",
+                        title="大火快炒",
+                        summary="猛火翻匀出锅。",
+                        interactionIntent="点击料碗下锅",
+                    ),
+                ],
+            ),
+        )
+
+    # Write a legacy unowned manifest directly to disk before migration & sync
+    legacy_id = "rcp_20261220_legacy01"
+    legacy_dir = recipes_dir / legacy_id
+    legacy_dir.mkdir(parents=True, exist_ok=True)
+    legacy_manifest = _make_manifest(legacy_id, "旧版无归属回锅肉", owner_id=None, created_hour=1)
+    (legacy_dir / "manifest.json").write_text(
+        legacy_manifest.model_dump_json(by_alias=True, indent=2),
+        encoding="utf-8",
+    )
+
+    # Run startup migration, preset seeding, and disk-to-SQLite sync
+    await init_database(sqlite_db)
+    await seed_builtin_presets(presets_dir, sqlite_db)
+    repo = RecipeRepository(recipes_dir, presets_dir, sqlite_db)
+    await repo.sync_disk_to_sqlite()
+
+    client_a = "11111111-aaaa-4111-8111-111111111111"
+    client_b = "22222222-bbbb-4222-8222-222222222222"
+    rcp_a_id = "rcp_20261224_browsera"
+    rcp_b_id = "rcp_20261224_browserb"
+
+    await repo.save_manifest(_make_manifest(rcp_a_id, "浏览器A鱼香肉丝", client_a, created_hour=2))
+    await repo.save_manifest(_make_manifest(rcp_b_id, "浏览器B水煮牛肉", client_b, created_hour=3))
+
+    app = create_app()
+    ckpt_mgr = CheckpointerManager(ckpt_db)
+    await ckpt_mgr.start()
+    app.state.checkpointer_manager = ckpt_mgr
+    app.state.recipe_graph = build_recipe_graph(checkpointer=ckpt_mgr.saver)
+    app.state.repository = repo
+
+    try:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            # Anonymous list -> ONLY preset Gongbao Chicken (no legacy, no A, no B)
+            anon_list = (await client.get("/api/v1/recipes")).json()
+            assert [item["recipeId"] for item in anon_list] == [PRESET_GONGBAO_ID]
+
+            # Browser A list -> preset Gongbao Chicken + Browser A's recipe ONLY
+            a_list = (await client.get("/api/v1/recipes", headers={"X-Client-Id": client_a})).json()
+            assert [item["recipeId"] for item in a_list] == [PRESET_GONGBAO_ID, rcp_a_id]
+
+            # Browser B list -> preset Gongbao Chicken + Browser B's recipe ONLY
+            b_list = (await client.get("/api/v1/recipes", headers={"X-Client-Id": client_b})).json()
+            assert [item["recipeId"] for item in b_list] == [PRESET_GONGBAO_ID, rcp_b_id]
+
+            # Malformed X-Client-Id header -> 400 Bad Request
+            bad_hdr = await client.get("/api/v1/recipes", headers={"X-Client-Id": "short"})
+            assert bad_hdr.status_code == 400
+
+            # Direct link sharing: Browser B can read Browser A's recipe, but ownerId is stripped
+            shared_resp = await client.get(
+                f"/api/v1/recipes/{rcp_a_id}",
+                headers={"X-Client-Id": client_b},
+            )
+            assert shared_resp.status_code == 200
+            shared_body = shared_resp.json()
+            assert shared_body["recipeId"] == rcp_a_id
+            assert "ownerId" not in shared_body
+            assert "owner_id" not in shared_body
+            assert shared_body["isOwner"] is False
+            assert client_a not in shared_resp.text
+
+            # Owner reading own recipe gets isOwner == True (still without exposing raw ownerId)
+            owner_resp = await client.get(
+                f"/api/v1/recipes/{rcp_a_id}",
+                headers={"X-Client-Id": client_a},
+            )
+            assert owner_resp.status_code == 200
+            owner_body = owner_resp.json()
+            assert "ownerId" not in owner_body
+            assert owner_body["isOwner"] is True
+
+            # Preset recipe has isOwner == False for everyone
+            preset_body = (
+                await client.get(
+                    f"/api/v1/recipes/{PRESET_GONGBAO_ID}",
+                    headers={"X-Client-Id": client_a},
+                )
+            ).json()
+            assert preset_body["isPreset"] is True
+            assert preset_body["isOwner"] is False
+
+            # Missing X-Client-Id on /generate and /resume -> 400
+            no_hdr_gen = await client.post("/api/v1/recipes/generate", json={"prompt": "蛋炒饭"})
+            assert no_hdr_gen.status_code == 400
+            no_hdr_resume = await client.post(f"/api/v1/recipes/{rcp_a_id}/resume")
+            assert no_hdr_resume.status_code == 400
+
+            # Browser B cannot resume or inspect checkpoints of Browser A's recipe -> 403
+            b_resume_a = await client.post(
+                f"/api/v1/recipes/{rcp_a_id}/resume",
+                headers={"X-Client-Id": client_b},
+            )
+            assert b_resume_a.status_code == 403
+
+            b_ckpt_a = await client.get(
+                f"/api/v1/recipes/{rcp_a_id}/checkpoints",
+                headers={"X-Client-Id": client_b},
+            )
+            assert b_ckpt_a.status_code == 403
+
+            # Legacy unowned recipe cannot be hijacked/resumed by Browser A -> 403
+            a_resume_legacy = await client.post(
+                f"/api/v1/recipes/{legacy_id}/resume",
+                headers={"X-Client-Id": client_a},
+            )
+            assert a_resume_legacy.status_code == 403
+    finally:
+        await ckpt_mgr.close()

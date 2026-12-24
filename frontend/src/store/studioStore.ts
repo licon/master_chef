@@ -285,6 +285,7 @@ function reduceSseEvent(state: StudioState, envelope: SSEEnvelope): StudioState 
           activeRecipe: {
             ...state.activeRecipe,
             status: "generating",
+            isOwner: true,
             metrics: seededMetrics,
           },
         };
@@ -310,6 +311,7 @@ function reduceSseEvent(state: StudioState, envelope: SSEEnvelope): StudioState 
           sourcePrompt: payload.prompt ?? "",
           status: "generating",
           isPreset: false,
+          isOwner: true,
           createdAt: envelope.timestamp,
           outline: {
             title: "正在规划菜谱工序...",
@@ -432,6 +434,7 @@ function reduceSseEvent(state: StudioState, envelope: SSEEnvelope): StudioState 
           sourcePrompt: state.activeRecipe?.sourcePrompt ?? outline.title,
           status: "generating",
           isPreset: false,
+          isOwner: state.activeRecipe?.isOwner ?? true,
           createdAt: state.activeRecipe?.createdAt ?? envelope.timestamp,
           outline,
           visualSpec: state.activeRecipe?.visualSpec ?? null,

@@ -296,6 +296,7 @@ class RecipeManifest(BaseModel):
     """Full persisted recipe package combining outline, visual spec, and ready step assets."""
 
     recipe_id: str = Field(..., alias="recipeId")
+    owner_id: str | None = Field(default=None, alias="ownerId")
     source_prompt: str = Field(..., alias="sourcePrompt")
     status: Literal["generating", "completed", "partial_completed", "failed"] = "generating"
     is_preset: bool = Field(default=False, alias="isPreset")
@@ -306,6 +307,40 @@ class RecipeManifest(BaseModel):
     metrics: GenerationMetrics | None = Field(default=None, alias="metrics")
 
     model_config = {"populate_by_name": True}
+
+
+class RecipeManifestResponse(RecipeManifest):
+    """Public HTTP response model stripping raw `ownerId` while exposing viewer ownership."""
+
+    owner_id: str | None = Field(default=None, alias="ownerId", exclude=True)
+    is_owner: bool = Field(default=False, alias="isOwner")
+
+    @classmethod
+    def from_manifest(
+        cls,
+        manifest: RecipeManifest,
+        viewer_client_id: str | None,
+    ) -> "RecipeManifestResponse":
+        """Build a public manifest payload that never exposes another user's raw client UUID."""
+        owned = (
+            not manifest.is_preset
+            and viewer_client_id is not None
+            and manifest.owner_id is not None
+            and manifest.owner_id == viewer_client_id
+        )
+        return cls(
+            recipe_id=manifest.recipe_id,
+            owner_id=None,
+            is_owner=owned,
+            source_prompt=manifest.source_prompt,
+            status=manifest.status,
+            is_preset=manifest.is_preset,
+            created_at=manifest.created_at,
+            outline=manifest.outline,
+            visual_spec=manifest.visual_spec,
+            step_assets=manifest.step_assets,
+            metrics=manifest.metrics,
+        )
 
 
 class RecipeSummary(BaseModel):

@@ -43,6 +43,7 @@ async def plan_recipe_node(state: RecipeGraphState) -> dict[str, Any]:
 
     initial_manifest = RecipeManifest(
         recipeId=recipe_id,
+        ownerId=state.get("owner_id"),
         sourcePrompt=state["source_prompt"],
         status="generating",
         isPreset=False,
