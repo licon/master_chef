@@ -342,6 +342,7 @@ export function App() {
             isGenerating={state.isGenerating}
             isResuming={state.isResuming}
             streamError={state.streamError}
+            streamErrorPhase={state.streamErrorPhase}
             onSelectStep={(stepIndex) => {
               dispatch({ type: "SELECT_STEP", stepIndex });
               dispatch({ type: "SET_MOBILE_TAB", tab: "stage" });

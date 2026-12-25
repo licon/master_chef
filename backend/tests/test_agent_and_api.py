@@ -1505,3 +1505,303 @@ async def test_browser_uuid_isolation_legacy_migration_readonly_share_and_resume
             assert a_resume_legacy.status_code == 403
     finally:
         await ckpt_mgr.close()
+
+
+def test_rate_limit_settings_parsing_defaults_and_validation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify rate limit env vars default to None and normalize empty/0/positive values."""
+    from app.config import Settings
+
+    monkeypatch.delenv("RATE_LIMIT_DAILY_PER_UUID", raising=False)
+    monkeypatch.delenv("RATE_LIMIT_DAILY_TOTAL", raising=False)
+    monkeypatch.delenv("RATE_LIMIT_TIMEZONE", raising=False)
+
+    default_cfg = Settings(_env_file=None)
+    assert default_cfg.rate_limit_daily_per_uuid is None
+    assert default_cfg.rate_limit_daily_total is None
+    assert default_cfg.rate_limit_timezone == "Asia/Shanghai"
+
+    empty_cfg = Settings(
+        _env_file=None,
+        rate_limit_daily_per_uuid="",
+        rate_limit_daily_total="  ",
+        rate_limit_timezone=" ",
+    )
+    assert empty_cfg.rate_limit_daily_per_uuid is None
+    assert empty_cfg.rate_limit_daily_total is None
+    assert empty_cfg.rate_limit_timezone == "Asia/Shanghai"
+
+    zero_cfg = Settings(
+        _env_file=None,
+        rate_limit_daily_per_uuid="0",
+        rate_limit_daily_total=0,
+    )
+    assert zero_cfg.rate_limit_daily_per_uuid is None
+    assert zero_cfg.rate_limit_daily_total is None
+
+    active_cfg = Settings(
+        _env_file=None,
+        rate_limit_daily_per_uuid="3",
+        rate_limit_daily_total="10",
+        rate_limit_timezone="UTC",
+    )
+    assert active_cfg.rate_limit_daily_per_uuid == 3
+    assert active_cfg.rate_limit_daily_total == 10
+    assert active_cfg.rate_limit_timezone == "UTC"
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, rate_limit_daily_per_uuid=-1)
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, rate_limit_daily_total="not_a_number")
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, rate_limit_timezone="Mars/Olympus_Mons")
+
+
+@pytest.mark.asyncio
+async def test_daily_rate_limits_per_uuid_and_global_with_resume_exemption_and_day_rollover(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify:
+    1. Per-UUID daily cap (3) under concurrent burst allows strictly 3 and blocks 3 with 429.
+    2. `/resume` on a partial recipe is NOT blocked when the UUID's new-task quota is exhausted.
+    3. Global daily total cap (10) blocks new tasks across UUIDs once 10 tasks are created today.
+    4. Natural-day rollover across midnight in `Asia/Shanghai` (within same UTC date) resets quotas.
+    """
+    from datetime import UTC, datetime
+
+    from app.api.rate_limit import RateLimitExceededError, acquire_daily_generation_quota
+
+    recipes_dir = tmp_path / "data" / "recipes"
+    presets_dir = tmp_path / "data" / "presets"
+    sandbox_tmp = tmp_path / "data" / "sandbox_tmp"
+    sqlite_db = tmp_path / "data" / "master_chef.db"
+    ckpt_db = tmp_path / "data" / "checkpoints.db"
+
+    monkeypatch.setattr(settings, "recipes_dir", recipes_dir)
+    monkeypatch.setattr(settings, "presets_dir", presets_dir)
+    monkeypatch.setattr(settings, "sandbox_tmp_dir", sandbox_tmp)
+    monkeypatch.setattr(settings, "sqlite_db_path", sqlite_db)
+    monkeypatch.setattr(settings, "checkpoint_db_path", ckpt_db)
+    monkeypatch.setattr(settings, "rate_limit_daily_per_uuid", 3)
+    monkeypatch.setattr(settings, "rate_limit_daily_total", 10)
+    monkeypatch.setattr(settings, "rate_limit_timezone", "Asia/Shanghai")
+
+    # --- Part A: Unit check of Asia/Shanghai midnight rollover (UTC 15:59:55 -> 16:00:05) ---
+    rollover_db = tmp_path / "rollover.db"
+    before_shanghai_midnight = datetime(2026, 12, 25, 15, 59, 55, tzinfo=UTC)  # 23:59:55 +08:00
+    after_shanghai_midnight = datetime(
+        2026, 12, 25, 16, 0, 5, tzinfo=UTC
+    )  # 00:00:05 +08:00 (12-26)
+    roll_client = "aaaaaaaa-0000-4000-8000-000000000001"
+
+    for idx in range(3):
+        day_key = await acquire_daily_generation_quota(
+            rollover_db,
+            recipe_id=f"rcp_day1_{idx}",
+            client_id=roll_client,
+            now=before_shanghai_midnight,
+        )
+        assert day_key == "2026-12-25"
+
+    with pytest.raises(RateLimitExceededError) as exc_info:
+        await acquire_daily_generation_quota(
+            rollover_db,
+            recipe_id="rcp_day1_blocked",
+            client_id=roll_client,
+            now=before_shanghai_midnight,
+        )
+    assert exc_info.value.scope == "uuid_daily"
+    assert exc_info.value.limit == 3
+    assert 1 <= exc_info.value.retry_after_sec <= 10
+    assert "免费" not in exc_info.value.detail
+
+    # 10 seconds later (same UTC date 2026-12-25, but 2026-12-26 in Asia/Shanghai) -> quota resets!
+    next_day_key = await acquire_daily_generation_quota(
+        rollover_db,
+        recipe_id="rcp_day2_ok",
+        client_id=roll_client,
+        now=after_shanghai_midnight,
+    )
+    assert next_day_key == "2026-12-26"
+
+    # --- Part B: End-to-end API concurrency burst, /resume exemption, and global 10/day cap ---
+    await init_database(sqlite_db)
+    app = create_app()
+    ckpt_mgr = CheckpointerManager(ckpt_db)
+    await ckpt_mgr.start()
+    repo = RecipeRepository(recipes_dir, presets_dir, sqlite_db)
+    sandbox = LocalSubprocessSandboxRunner(base_tmp_dir=sandbox_tmp, timeout_sec=10)
+
+    app.state.checkpointer_manager = ckpt_mgr
+    app.state.recipe_graph = build_recipe_graph(checkpointer=ckpt_mgr.saver)
+    app.state.repository = repo
+
+    step2_should_succeed = False
+
+    async def fast_structured_invoker(
+        schema_cls: type[Any],
+        _sys: str,
+        user_prompt: str,
+    ) -> Any:
+        if schema_cls is RecipeOutline:
+            return RecipeOutline(
+                title="清炒土豆丝",
+                ingredients=[IngredientItem(id="ing_01", name="土豆", amount="1 个", group="main")],
+                steps=[
+                    RecipeStepSpec(
+                        stepIndex=1,
+                        actionBadge="冲",
+                        title="清水洗去淀粉",
+                        summary="淘洗土豆丝。",
+                        interactionIntent="点击土豆丝入锅",
+                    ),
+                    RecipeStepSpec(
+                        stepIndex=2,
+                        actionBadge="炒",
+                        title="大火快炒断生",
+                        summary="猛火脆炒出锅。",
+                        interactionIntent="点击香醋烹入",
+                    ),
+                ],
+            )
+        if schema_cls is VisualSpec:
+            return VisualSpec(
+                primaryVessel="wok",
+                vesselCenter=(320.0, 268.0),
+                vesselRadius=150.0,
+                colorPalette={"potato": "#E2A326"},
+            )
+        if schema_cls is StepScenePlan:
+            step_idx = 2 if "Step 2" in user_prompt else 1
+            target_id = f"layer_s{step_idx}_bowl"
+            return StepScenePlan(
+                stepIndex=step_idx,
+                sceneOverview="快炒土豆丝",
+                layers=[
+                    PlannedLayerSpec(layerId="layer_flame", role="ambient", visualElements="火"),
+                    PlannedLayerSpec(layerId="layer_wok", role="vessel", visualElements="锅"),
+                    PlannedLayerSpec(
+                        layerId=target_id,
+                        role="hotspot_target",
+                        visualElements="碗",
+                        restCenter=(490.0, 130.0),
+                    ),
+                ],
+                hotspot=StepHotspot(
+                    targetLayerId=target_id,
+                    label="点击下锅",
+                    anchor=HotspotAnchor(x=490.0, y=130.0, radius=44.0),
+                ),
+                ambientLayers=[AmbientLayerLoop(layerId="layer_flame")],
+                motionBeats=[
+                    PlannedMotionBeat(
+                        layerId=target_id,
+                        keyframes=[
+                            LayerKeyframe(at=0.0, x=0.0, y=0.0),
+                            LayerKeyframe(at=1.0, x=-160.0, y=120.0, opacity=0.0),
+                        ],
+                    )
+                ],
+            )
+        raise AssertionError(f"Unexpected schema: {schema_cls}")
+
+    async def fast_coder_invoker(_sys: str, user_prompt: str) -> str:
+        step_idx = 2 if "第 2 步" in user_prompt else 1
+        target_id = f"layer_s{step_idx}_bowl"
+        broken = step_idx == 2 and not step2_should_succeed
+        return _make_step_drawsvg_code(step_idx, target_id, broken=broken)
+
+    def fast_runtime_factory(
+        *,
+        recipe_id: str,
+        event_queue: asyncio.Queue[SSEEnvelope | None],
+        repository: RecipeRepository,
+    ) -> AgentRuntime:
+        return AgentRuntime(
+            recipe_id=recipe_id,
+            event_queue=event_queue,
+            repository=repository,
+            sandbox_runner=sandbox,
+            max_retries=0,
+            structured_invoker=fast_structured_invoker,
+            coder_invoker=fast_coder_invoker,
+        )
+
+    app.state.runtime_factory = fast_runtime_factory
+
+    uuid_1 = "10000000-0000-4000-8000-000000000001"
+    uuid_2 = "20000000-0000-4000-8000-000000000002"
+    uuid_3 = "30000000-0000-4000-8000-000000000003"
+    uuid_4 = "40000000-0000-4000-8000-000000000004"
+    uuid_5 = "50000000-0000-4000-8000-000000000005"
+
+    try:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            # 1. Fire 6 concurrent /generate requests for uuid_1 -> strictly 3 x 200 and 3 x 429
+            burst_responses = await asyncio.gather(
+                *(
+                    client.post(
+                        "/api/v1/recipes/generate",
+                        headers={"X-Client-Id": uuid_1},
+                        json={"prompt": f"酸辣土豆丝做法 {i}"},
+                    )
+                    for i in range(6)
+                )
+            )
+            ok_resps = [r for r in burst_responses if r.status_code == 200]
+            limited_resps = [r for r in burst_responses if r.status_code == 429]
+            assert len(ok_resps) == 3
+            assert len(limited_resps) == 3
+
+            sample_429 = limited_resps[0]
+            assert sample_429.headers["X-RateLimit-Scope"] == "uuid_daily"
+            assert sample_429.headers["X-RateLimit-Limit"] == "3"
+            assert int(sample_429.headers["Retry-After"]) >= 1
+            detail_uuid = sample_429.json()["detail"]
+            assert "（3/3）" in detail_uuid
+            assert "免费" not in detail_uuid
+
+            # 2. Breakpoint /resume for uuid_1 still succeeds even though uuid_1 is at 3/3!
+            first_events = _parse_sse_frames_like_frontend(ok_resps[0].text)
+            partial_recipe_id = first_events[0].recipe_id
+            assert first_events[-1].payload["status"] == "partial_completed"
+
+            step2_should_succeed = True
+            resume_resp = await client.post(
+                f"/api/v1/recipes/{partial_recipe_id}/resume",
+                headers={"X-Client-Id": uuid_1},
+                json={"retryFallbackSteps": True},
+            )
+            assert resume_resp.status_code == 200
+            resumed_events = _parse_sse_frames_like_frontend(resume_resp.text)
+            assert resumed_events[-1].payload["status"] == "completed"
+
+            # 3. Fill remaining global daily quota (currently 3 used; add 3 + 3 + 1 = 10 total)
+            for uid, count in ((uuid_2, 3), (uuid_3, 3), (uuid_4, 1)):
+                for n in range(count):
+                    r = await client.post(
+                        "/api/v1/recipes/generate",
+                        headers={"X-Client-Id": uid},
+                        json={"prompt": f"清炒土豆丝 {uid[:4]}-{n}"},
+                    )
+                    assert r.status_code == 200
+
+            # 4. Now global daily total is 10/10 -> fresh uuid_5 is blocked by global_daily (429)
+            global_blocked = await client.post(
+                "/api/v1/recipes/generate",
+                headers={"X-Client-Id": uuid_5},
+                json={"prompt": "第 11 个超额任务"},
+            )
+            assert global_blocked.status_code == 429
+            assert global_blocked.headers["X-RateLimit-Scope"] == "global_daily"
+            assert global_blocked.headers["X-RateLimit-Limit"] == "10"
+            detail_global = global_blocked.json()["detail"]
+            assert "（10/10）" in detail_global
+            assert "免费" not in detail_global
+    finally:
+        await ckpt_mgr.close()

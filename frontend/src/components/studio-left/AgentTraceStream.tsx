@@ -17,6 +17,8 @@ import {
   formatMetricsTooltip,
   formatTaskElapsedMs,
   formatTokenCount,
+  getStreamErrorTitle,
+  type StreamErrorPhase,
 } from "../../store/studioStore";
 import type {
   GlobalNodeId,
@@ -47,6 +49,7 @@ export interface AgentTraceStreamProps {
   isGenerating: boolean;
   isResuming: boolean;
   streamError: string | null;
+  streamErrorPhase?: StreamErrorPhase | null;
   onSelectStep: (stepIndex: number) => void;
   onResumeRecipe: () => void;
 }
@@ -141,6 +144,7 @@ export function AgentTraceStream({
   isGenerating,
   isResuming,
   streamError,
+  streamErrorPhase,
   onSelectStep,
   onResumeRecipe,
 }: AgentTraceStreamProps) {
@@ -368,7 +372,7 @@ export function AgentTraceStream({
         >
           <div className="flex items-center gap-1.5 font-semibold text-vermilion">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>菜谱生成中断</span>
+            <span>{getStreamErrorTitle(streamErrorPhase)}</span>
           </div>
           <p className="text-ink-soft leading-relaxed break-words">{streamError}</p>
         </div>

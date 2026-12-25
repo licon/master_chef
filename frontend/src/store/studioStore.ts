@@ -23,6 +23,17 @@ import type {
 import type { PlaybackSpeed, StepInteractionPhase } from "../types/timeline";
 
 export type MobileStudioTab = "stage" | "studio";
+export type StreamErrorPhase = "load_manifest" | "pre_session" | "stream";
+
+export function getStreamErrorTitle(phase?: StreamErrorPhase | null): string {
+  if (phase === "load_manifest") {
+    return "菜谱加载失败";
+  }
+  if (phase === "pre_session") {
+    return "暂无法发起新生成任务";
+  }
+  return "菜谱生成中断";
+}
 
 /**
  * Canonical studio state shape driving both left AI trace pane and right Wok stage.
@@ -33,6 +44,8 @@ export interface StudioState {
   mobileTab: MobileStudioTab;
   isGenerating: boolean;
   isResuming: boolean;
+  /** True between GENERATION_START and the first `session_created` SSE event */
+  awaitingNewSession?: boolean;
   isLoadingManifest: boolean;
   activeRecipe: RecipeManifest | null;
   recipeSummaries: RecipeSummary[];
@@ -52,6 +65,7 @@ export interface StudioState {
   /** Previously persisted elapsed duration carried into a breakpoint resume session */
   generationBaseElapsedMs: number;
   streamError: string | null;
+  streamErrorPhase?: StreamErrorPhase | null;
 }
 
 export function createZeroMetrics(): GenerationMetrics {
@@ -149,6 +163,7 @@ export const INITIAL_STUDIO_STATE: StudioState = {
   mobileTab: "stage",
   isGenerating: false,
   isResuming: false,
+  awaitingNewSession: false,
   isLoadingManifest: false,
   activeRecipe: null,
   recipeSummaries: [],
@@ -164,6 +179,7 @@ export const INITIAL_STUDIO_STATE: StudioState = {
   generationStartedAtMs: null,
   generationBaseElapsedMs: 0,
   streamError: null,
+  streamErrorPhase: null,
 };
 
 export type StudioAction =
@@ -278,7 +294,9 @@ function reduceSseEvent(state: StudioState, envelope: SSEEnvelope): StudioState 
           ...state,
           isGenerating: true,
           isResuming: true,
+          awaitingNewSession: false,
           streamError: null,
+          streamErrorPhase: null,
           generationMetrics: seededMetrics,
           generationStartedAtMs: state.generationStartedAtMs ?? nowMs,
           generationBaseElapsedMs: seededMetrics?.elapsedMs ?? state.generationBaseElapsedMs,
@@ -296,7 +314,9 @@ function reduceSseEvent(state: StudioState, envelope: SSEEnvelope): StudioState 
         ...state,
         isGenerating: true,
         isResuming: isResumed,
+        awaitingNewSession: false,
         streamError: null,
+        streamErrorPhase: null,
         currentStepIndex: 1,
         stepPhase: "generating",
         completedStepIndices: {},
@@ -584,10 +604,12 @@ function reduceSseEvent(state: StudioState, envelope: SSEEnvelope): StudioState 
         ...state,
         isGenerating: false,
         isResuming: false,
+        awaitingNewSession: false,
         generationMetrics: finalMetrics,
         generationStartedAtMs: null,
         generationBaseElapsedMs: finalMetrics?.elapsedMs ?? 0,
         streamError: payload.error || "菜谱动画生成过程中发生异常",
+        streamErrorPhase: "stream",
         nodeTraces: {
           ...state.nodeTraces,
           finalizer: {
@@ -640,7 +662,9 @@ export function studioReducer(state: StudioState, action: StudioAction): StudioS
       return {
         ...state,
         isLoadingManifest: true,
+        awaitingNewSession: false,
         streamError: null,
+        streamErrorPhase: null,
       };
 
     case "LOAD_MANIFEST_SUCCESS": {
@@ -652,7 +676,9 @@ export function studioReducer(state: StudioState, action: StudioAction): StudioS
         isLoadingManifest: false,
         isGenerating: false,
         isResuming: false,
+        awaitingNewSession: false,
         streamError: null,
+        streamErrorPhase: null,
         activeRecipe: manifest,
         currentStepIndex: 1,
         stepPhase: firstStepHasAsset ? "awaiting_action" : "generating",
@@ -670,7 +696,9 @@ export function studioReducer(state: StudioState, action: StudioAction): StudioS
       return {
         ...state,
         isLoadingManifest: false,
+        awaitingNewSession: false,
         streamError: action.error,
+        streamErrorPhase: "load_manifest",
       };
 
     case "GENERATION_START":
@@ -678,7 +706,9 @@ export function studioReducer(state: StudioState, action: StudioAction): StudioS
         ...state,
         isGenerating: true,
         isResuming: false,
+        awaitingNewSession: true,
         streamError: null,
+        streamErrorPhase: null,
         isMobileDrawerOpen: false,
         nodeTraces: {
           ...createInitialNodeTraces("idle"),
@@ -703,7 +733,9 @@ export function studioReducer(state: StudioState, action: StudioAction): StudioS
         ...state,
         isGenerating: true,
         isResuming: true,
+        awaitingNewSession: false,
         streamError: null,
+        streamErrorPhase: null,
         generationMetrics: baseMetrics,
         generationStartedAtMs: Date.now(),
         generationBaseElapsedMs: baseElapsed,
@@ -711,11 +743,44 @@ export function studioReducer(state: StudioState, action: StudioAction): StudioS
     }
 
     case "GENERATION_ABORTED": {
+      if (state.awaitingNewSession) {
+        const restored = state.activeRecipe
+          ? buildTracesFromManifest(state.activeRecipe)
+          : { nodeTraces: createInitialNodeTraces("idle"), stepTraces: {} };
+        const prevMetrics = state.activeRecipe?.metrics ?? null;
+        return {
+          ...state,
+          isGenerating: false,
+          isResuming: false,
+          awaitingNewSession: false,
+          nodeTraces: restored.nodeTraces,
+          stepTraces: restored.stepTraces,
+          generationMetrics: prevMetrics,
+          generationStartedAtMs: null,
+          generationBaseElapsedMs: prevMetrics?.elapsedMs ?? 0,
+        };
+      }
       const frozen = freezeActiveMetrics(state);
+      const settledNodes: Record<GlobalNodeId, GlobalNodeTrace> = {
+        recipe_planner:
+          state.nodeTraces.recipe_planner.status === "running"
+            ? { ...state.nodeTraces.recipe_planner, status: "idle" }
+            : state.nodeTraces.recipe_planner,
+        asset_designer:
+          state.nodeTraces.asset_designer.status === "running"
+            ? { ...state.nodeTraces.asset_designer, status: "idle" }
+            : state.nodeTraces.asset_designer,
+        finalizer:
+          state.nodeTraces.finalizer.status === "running"
+            ? { ...state.nodeTraces.finalizer, status: "idle" }
+            : state.nodeTraces.finalizer,
+      };
       return {
         ...state,
         isGenerating: false,
         isResuming: false,
+        awaitingNewSession: false,
+        nodeTraces: settledNodes,
         generationMetrics: frozen,
         generationStartedAtMs: null,
         generationBaseElapsedMs: frozen?.elapsedMs ?? 0,
@@ -723,12 +788,48 @@ export function studioReducer(state: StudioState, action: StudioAction): StudioS
     }
 
     case "STREAM_ERROR": {
+      if (state.awaitingNewSession) {
+        const restored = state.activeRecipe
+          ? buildTracesFromManifest(state.activeRecipe)
+          : { nodeTraces: createInitialNodeTraces("idle"), stepTraces: {} };
+        const prevMetrics = state.activeRecipe?.metrics ?? null;
+        return {
+          ...state,
+          isGenerating: false,
+          isResuming: false,
+          awaitingNewSession: false,
+          streamError: action.error,
+          streamErrorPhase: "pre_session",
+          nodeTraces: restored.nodeTraces,
+          stepTraces: restored.stepTraces,
+          generationMetrics: prevMetrics,
+          generationStartedAtMs: null,
+          generationBaseElapsedMs: prevMetrics?.elapsedMs ?? 0,
+        };
+      }
       const frozen = freezeActiveMetrics(state);
+      const failedNodes: Record<GlobalNodeId, GlobalNodeTrace> = {
+        recipe_planner:
+          state.nodeTraces.recipe_planner.status === "running"
+            ? { ...state.nodeTraces.recipe_planner, status: "failed" }
+            : state.nodeTraces.recipe_planner,
+        asset_designer:
+          state.nodeTraces.asset_designer.status === "running"
+            ? { ...state.nodeTraces.asset_designer, status: "failed" }
+            : state.nodeTraces.asset_designer,
+        finalizer:
+          state.nodeTraces.finalizer.status === "running"
+            ? { ...state.nodeTraces.finalizer, status: "failed" }
+            : state.nodeTraces.finalizer,
+      };
       return {
         ...state,
         isGenerating: false,
         isResuming: false,
+        awaitingNewSession: false,
         streamError: action.error,
+        streamErrorPhase: "stream",
+        nodeTraces: failedNodes,
         generationMetrics: frozen,
         generationStartedAtMs: null,
         generationBaseElapsedMs: frozen?.elapsedMs ?? 0,

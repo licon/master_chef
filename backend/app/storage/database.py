@@ -32,6 +32,25 @@ CREATE INDEX IF NOT EXISTS idx_recipes_owner_listing
 ON recipes (is_preset DESC, owner_id, created_at DESC);
 """
 
+CREATE_GENERATION_QUOTA_LOGS_TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS generation_quota_logs (
+    recipe_id TEXT PRIMARY KEY,
+    client_id TEXT NOT NULL,
+    date_key TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+"""
+
+CREATE_QUOTA_LOGS_DATE_INDEX_SQL = """
+CREATE INDEX IF NOT EXISTS idx_quota_logs_date
+ON generation_quota_logs (date_key);
+"""
+
+CREATE_QUOTA_LOGS_CLIENT_DATE_INDEX_SQL = """
+CREATE INDEX IF NOT EXISTS idx_quota_logs_client_date
+ON generation_quota_logs (date_key, client_id);
+"""
+
 UPSERT_RECIPE_SQL = """
 INSERT INTO recipes (
     recipe_id,
@@ -70,6 +89,9 @@ async def init_database(db_path: Path) -> None:
             await db.execute("ALTER TABLE recipes ADD COLUMN owner_id TEXT DEFAULT NULL;")
         await db.execute(CREATE_RECIPES_INDEX_SQL)
         await db.execute(CREATE_RECIPES_OWNER_INDEX_SQL)
+        await db.execute(CREATE_GENERATION_QUOTA_LOGS_TABLE_SQL)
+        await db.execute(CREATE_QUOTA_LOGS_DATE_INDEX_SQL)
+        await db.execute(CREATE_QUOTA_LOGS_CLIENT_DATE_INDEX_SQL)
         await db.commit()
 
 

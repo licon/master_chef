@@ -21,6 +21,7 @@ import {
   formatMetricsTooltip,
   formatTaskElapsedMs,
   formatTokenCount,
+  getStreamErrorTitle,
   studioReducer,
 } from "../src/store/studioStore";
 import type { RecipeManifest } from "../src/types/recipe";
@@ -597,4 +598,87 @@ test("studioReducer marks locally generated recipes as isOwner=true and preserve
     manifest: sharedManifest,
   });
   assert.equal(state.activeRecipe?.isOwner, false);
+});
+
+test("studioReducer restores active recipe traces cleanly when HTTP 429 rejects GENERATION_START before session_created", () => {
+  const manifestRaw = fs.readFileSync(path.join(PRESET_DIR, "manifest.json"), "utf-8");
+  const presetManifest = normalizeManifestStepAssets(JSON.parse(manifestRaw) as RecipeManifest);
+
+  // 1. User is browsing built-in 7-step Kung Pao Chicken preset
+  let state = studioReducer(INITIAL_STUDIO_STATE, {
+    type: "LOAD_MANIFEST_SUCCESS",
+    manifest: presetManifest,
+  });
+  assert.equal(Object.keys(state.stepTraces).length, 7);
+  assert.equal(state.nodeTraces.recipe_planner.status, "completed");
+
+  // 2. User submits a new prompt -> GENERATION_START marks recipe_planner running & awaits session
+  state = studioReducer(state, {
+    type: "GENERATION_START",
+    prompt: "红烧狮子头",
+  });
+  assert.equal(state.isGenerating, true);
+  assert.equal(state.awaitingNewSession, true);
+  assert.equal(state.nodeTraces.recipe_planner.status, "running");
+
+  // 3. Backend immediately rejects with HTTP 429 before session_created arrives
+  const quotaMessage =
+    "今日当前设备生成次数已达上限（3/3），请明日再试；您仍可自由浏览精选示例与历史菜谱。";
+  state = studioReducer(state, {
+    type: "STREAM_ERROR",
+    error: quotaMessage,
+  });
+  assert.equal(state.isGenerating, false);
+  assert.equal(state.awaitingNewSession, false);
+  assert.equal(state.streamError, quotaMessage);
+  assert.equal(state.streamErrorPhase, "pre_session");
+  assert.equal(getStreamErrorTitle(state.streamErrorPhase), "暂无法发起新生成任务");
+  // Spinner is NOT stuck in "running", and all 7 preset step traces remain intact!
+  assert.equal(state.nodeTraces.recipe_planner.status, "completed");
+  assert.equal(Object.keys(state.stepTraces).length, 7);
+  assert.equal(state.activeRecipe?.recipeId, presetManifest.recipeId);
+
+  // 4. Mid-stream error AFTER session_created marks running node as failed with phase="stream"
+  state = studioReducer(state, {
+    type: "GENERATION_START",
+    prompt: "清蒸鲈鱼",
+  });
+  state = studioReducer(state, {
+    type: "SSE_EVENT_RECEIVED",
+    envelope: {
+      event: "session_created",
+      recipeId: "rcp_mid_err",
+      timestamp: "2026-12-25T09:00:00Z",
+      payload: { recipeId: "rcp_mid_err", prompt: "清蒸鲈鱼" },
+    },
+  });
+  state = studioReducer(state, {
+    type: "SSE_EVENT_RECEIVED",
+    envelope: {
+      event: "node_status",
+      recipeId: "rcp_mid_err",
+      timestamp: "2026-12-25T09:00:01Z",
+      payload: { node: "recipe_planner", status: "started" },
+    },
+  });
+  assert.equal(state.nodeTraces.recipe_planner.status, "running");
+
+  state = studioReducer(state, {
+    type: "STREAM_ERROR",
+    error: "网络连接中断",
+  });
+  assert.equal(state.isGenerating, false);
+  assert.equal(state.streamErrorPhase, "stream");
+  assert.equal(getStreamErrorTitle(state.streamErrorPhase), "菜谱生成中断");
+  assert.equal(state.nodeTraces.recipe_planner.status, "failed");
+
+  // 5. LOAD_MANIFEST_ERROR sets phase="load_manifest" and maps to "菜谱加载失败"
+  state = studioReducer(state, { type: "LOAD_MANIFEST_START" });
+  state = studioReducer(state, {
+    type: "LOAD_MANIFEST_ERROR",
+    error: "加载菜谱「rcp_missing」失败 (HTTP 404)",
+  });
+  assert.equal(state.isLoadingManifest, false);
+  assert.equal(state.streamErrorPhase, "load_manifest");
+  assert.equal(getStreamErrorTitle(state.streamErrorPhase), "菜谱加载失败");
 });

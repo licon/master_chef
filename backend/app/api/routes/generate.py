@@ -21,6 +21,7 @@ from app.agent.runtime import (
 )
 from app.agent.state import RecipeGraphState
 from app.api.client_id import require_client_id
+from app.api.rate_limit import RateLimitExceededError, acquire_daily_generation_quota
 from app.schemas.events import GenerateRecipeRequest, ResumeRecipeRequest, SSEEnvelope
 from app.storage.repository import InvalidRecipeIdError, RecipeRepository, validate_recipe_id
 
@@ -91,6 +92,37 @@ async def generate_recipe_stream(
         register_runtime(runtime)
     except DuplicateRecipeStreamError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    try:
+        await acquire_daily_generation_quota(
+            repository.db_path,
+            recipe_id=recipe_id,
+            client_id=client_id,
+        )
+    except RateLimitExceededError as exc:
+        unregister_runtime(runtime.recipe_id, runtime)
+        logger.warning(
+            "[%s] Blocked recipe generation by rate limit "
+            "(scope=%s, client_id=%s, used=%d/%d, date=%s)",
+            recipe_id,
+            exc.scope,
+            client_id,
+            exc.used,
+            exc.limit,
+            exc.date_key,
+        )
+        raise HTTPException(
+            status_code=429,
+            detail=exc.detail,
+            headers={
+                "Retry-After": str(exc.retry_after_sec),
+                "X-RateLimit-Scope": exc.scope,
+                "X-RateLimit-Limit": str(exc.limit),
+            },
+        ) from exc
+    except BaseException:
+        unregister_runtime(runtime.recipe_id, runtime)
+        raise
 
     async def _run_generation() -> None:
         runtime.reset_timer()

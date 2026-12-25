@@ -55,6 +55,11 @@ class RecipeRepository:
         self._presets_dir = presets_dir or settings.presets_dir
         self._db_path = db_path or settings.sqlite_db_path
 
+    @property
+    def db_path(self) -> Path:
+        """Return the SQLite database path backing this repository."""
+        return self._db_path
+
     async def list_summaries(self, owner_id: str | None = None) -> list[RecipeSummary]:
         """List preset demo recipes followed by generated recipes belonging to `owner_id`."""
         if self._db_path.exists():
